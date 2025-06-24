@@ -1,0 +1,35 @@
+[package]
+name = "zeitgeist"
+version = "0.1.0"
+edition = "2021"
+
+[workspace]
+members = [".", "entity", "migration"]
+
+[dependencies]
+# Async Runtime and ORM
+sea-orm = { version = "1.1.0", features = [
+  "sqlx-sqlite",
+  "runtime-tokio-rustls",
+  "macros",
+] }
+entity = { path = "entity" }
+migration = { path = "migration" }
+tokio = { version = "1.45.1", features = ["full"] }
+
+# Config
+serde = "1.0.219"
+dotenvy = "0.15.7"
+
+# Logging
+tracing = "0.1.41"
+tracing-subscriber = { version = "0.3.19", features = ["env-filter", "fmt"] }
+
+# CLI
+clap = { version = "4.5.40", features = ["derive"] }
+
+# etc
+chrono = "0.4.41"
+
+# Error Handling
+thiserror = "2.0.12"
