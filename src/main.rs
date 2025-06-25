@@ -5,13 +5,15 @@ use zeitgeist::{
     database,
     error::AppError,
     logging,
-    services::task::task_service::{add_task, end_task_by_name, remove_task, start_task_by_name},
+    services::task::task_service::{
+        add_task, end_task_by_name, list_tasks_paginated, remove_task, start_task_by_name,
+    },
 };
 
 #[tokio::main]
 async fn main() -> Result<(), AppError> {
     dotenv().ok();
-    logging::init();
+    logging::tracing::init();
 
     if let Err(e) = cli().await {
         tracing::error!("{}", e);
@@ -42,7 +44,9 @@ async fn cli() -> Result<(), AppError> {
         zeitgeist::cli::Commands::End { name } => {
             end_task_by_name(&db, name).await?;
         }
-        _ => return Ok(()),
+        zeitgeist::cli::Commands::List(_) => {
+            list_tasks_paginated(&db).await?;
+        }
     };
 
     Ok(())

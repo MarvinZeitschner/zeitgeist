@@ -1,4 +1,4 @@
-use clap::{Parser, Subcommand};
+use clap::{Args, Parser, Subcommand};
 
 #[derive(Parser)]
 #[command(name = "zeitgeist", version, about = "A simple time-tracker CLI")]
@@ -12,6 +12,12 @@ pub enum Commands {
     Add { name: String },
     Start { name: String },
     End { name: String },
-    List,
+    List(ListArgs),
     Rm { name: String },
+}
+
+#[derive(Args, Debug)]
+pub struct ListArgs {
+    #[arg(short, long)]
+    task: Option<String>,
 }

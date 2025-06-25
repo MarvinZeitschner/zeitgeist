@@ -1,13 +1,17 @@
-use entity::task::{self, ActiveModel as TaskAM, Entity as TaskE, Model as TaskM};
+use entity::task::{ActiveModel as TaskAM, Column as TaskCol, Entity as TaskE, Model as TaskM};
 use sea_orm::{
     ActiveValue::{NotSet, Set},
-    ColumnTrait, DatabaseConnection, EntityTrait, QueryFilter,
+    ColumnTrait, DatabaseConnection, EntityTrait, QueryFilter, QueryOrder,
 };
+use tabled::{settings::Style, Table};
 use tracing::instrument;
 
-use crate::services::{
-    task::error::TaskError,
-    task_interval::task_interval_service::{end_interval, start_interval},
+use crate::{
+    logging::logging_task::TaskRow,
+    services::{
+        task::error::TaskError,
+        task_interval::task_interval_service::{end_interval, start_interval},
+    },
 };
 
 #[instrument(level = "info", skip(db))]
@@ -32,7 +36,7 @@ pub async fn find_task_by_name(db: &DatabaseConnection, name: String) -> Result<
     tracing::info!("find_task_by_name");
 
     let task_res = TaskE::find()
-        .filter(task::Column::Name.eq(name.clone()))
+        .filter(TaskCol::Name.eq(name.clone()))
         .one(db)
         .await?;
 
@@ -96,4 +100,29 @@ pub async fn end_task_by_name(db: &DatabaseConnection, name: String) -> Result<T
     }
 
     Ok(task)
+}
+
+#[instrument(level = "info", skip(db))]
+pub async fn get_all_tasks(db: &DatabaseConnection) -> Result<Vec<TaskM>, TaskError> {
+    tracing::info!("get_all_tasks");
+
+    let tasks = TaskE::find().order_by_asc(TaskCol::Id).all(db).await?;
+
+    Ok(tasks)
+}
+
+#[instrument(level = "info", skip(db))]
+pub async fn list_tasks_paginated(db: &DatabaseConnection) -> Result<(), TaskError> {
+    tracing::info!("list_tasks_paginated");
+
+    let tasks = get_all_tasks(db).await?;
+
+    let rows: Vec<TaskRow> = tasks.into_iter().map(TaskRow::from).collect();
+
+    let mut table = Table::new(rows);
+    table.with(Style::markdown());
+
+    println!("{table}");
+
+    Ok(())
 }
