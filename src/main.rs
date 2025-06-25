@@ -5,9 +5,8 @@ use zeitgeist::{
     database,
     error::AppError,
     logging,
-    services::task::task_service::{
-        add_task, end_task_by_name, list_tasks_paginated, remove_task, start_task_by_name,
-    },
+    presentation::task::presentation_task::{list_task_with_intervals_by_name, list_tasks},
+    services::task::task_service::{add_task, end_task_by_name, remove_task, start_task_by_name},
 };
 
 #[tokio::main]
@@ -44,8 +43,12 @@ async fn cli() -> Result<(), AppError> {
         zeitgeist::cli::Commands::End { name } => {
             end_task_by_name(&db, name).await?;
         }
-        zeitgeist::cli::Commands::List(_) => {
-            list_tasks_paginated(&db).await?;
+        zeitgeist::cli::Commands::List(args) => {
+            if let Some(name) = args.task {
+                list_task_with_intervals_by_name(&db, name).await?;
+            } else {
+                list_tasks(&db).await?;
+            }
         }
     };
 

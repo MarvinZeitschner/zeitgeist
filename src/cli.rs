@@ -19,5 +19,5 @@ pub enum Commands {
 #[derive(Args, Debug)]
 pub struct ListArgs {
     #[arg(short, long)]
-    task: Option<String>,
+    pub task: Option<String>,
 }

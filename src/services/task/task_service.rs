@@ -1,17 +1,14 @@
 use entity::task::{ActiveModel as TaskAM, Column as TaskCol, Entity as TaskE, Model as TaskM};
+use entity::task_interval::{Entity as IntervalE, Model as IntervalM};
 use sea_orm::{
     ActiveValue::{NotSet, Set},
-    ColumnTrait, DatabaseConnection, EntityTrait, QueryFilter, QueryOrder,
+    ColumnTrait, DatabaseConnection, EntityTrait, ModelTrait, QueryFilter, QueryOrder,
 };
-use tabled::{settings::Style, Table};
 use tracing::instrument;
 
-use crate::{
-    logging::logging_task::TaskRow,
-    services::{
-        task::error::TaskError,
-        task_interval::task_interval_service::{end_interval, start_interval},
-    },
+use crate::services::{
+    task::error::TaskError,
+    task_interval::task_interval_service::{end_interval, start_interval},
 };
 
 #[instrument(level = "info", skip(db))]
@@ -112,17 +109,15 @@ pub async fn get_all_tasks(db: &DatabaseConnection) -> Result<Vec<TaskM>, TaskEr
 }
 
 #[instrument(level = "info", skip(db))]
-pub async fn list_tasks_paginated(db: &DatabaseConnection) -> Result<(), TaskError> {
-    tracing::info!("list_tasks_paginated");
+pub async fn get_tasks_and_intervals_by_name(
+    db: &DatabaseConnection,
+    name: String,
+) -> Result<(TaskM, Vec<IntervalM>), TaskError> {
+    tracing::info!("get_tasks_and_intervals_by_name");
 
-    let tasks = get_all_tasks(db).await?;
+    let task = find_task_by_name(db, name).await?;
 
-    let rows: Vec<TaskRow> = tasks.into_iter().map(TaskRow::from).collect();
+    let intervals = task.find_related(IntervalE).all(db).await?;
 
-    let mut table = Table::new(rows);
-    table.with(Style::markdown());
-
-    println!("{table}");
-
-    Ok(())
+    Ok((task, intervals))
 }
