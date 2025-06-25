@@ -1,13 +1,21 @@
 use thiserror::Error;
 
+use crate::services::task_interval::error::TaskIntervalError;
+
 #[derive(Error, Debug)]
 pub enum TaskError {
+    #[error("Database error: {0}")]
+    Db(#[from] sea_orm::DbErr),
+
+    #[error(transparent)]
+    Interval(#[from] TaskIntervalError),
+
     #[error("Task '{0}' not found")]
-    NotFound(String),
+    NotFoundName(String),
+
+    #[error("Task '{0}' not found")]
+    NotFoundId(i32),
 
     #[error("Task '{0}' already exists")]
     DuplicateName(String),
-
-    #[error("Database error: {0}")]
-    Db(#[from] sea_orm::DbErr),
 }

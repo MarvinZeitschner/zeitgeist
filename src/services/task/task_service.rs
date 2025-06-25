@@ -1,54 +1,81 @@
 use entity::task::{self, ActiveModel as TaskAM, Entity as TaskE, Model as TaskM};
-use sea_orm::{ActiveModelTrait, ColumnTrait, EntityTrait, QueryFilter};
 use sea_orm::{
     ActiveValue::{NotSet, Set},
-    DatabaseConnection,
+    ColumnTrait, DatabaseConnection, EntityTrait, QueryFilter,
 };
 use tracing::instrument;
 
-use crate::services::task::error::TaskError;
+use crate::services::{
+    task::error::TaskError, task_interval::task_interval_service::start_interval,
+};
 
 #[instrument(level = "info", skip(db))]
-pub async fn add_task(db: &DatabaseConnection, name: String) -> Result<TaskAM, TaskError> {
-    tracing::info!("insert task");
+pub async fn add_task(db: &DatabaseConnection, name: String) -> Result<i32, TaskError> {
+    tracing::info!("add_task");
 
     if (find_task_by_name(db, name.clone()).await).is_ok() {
         return Err(TaskError::DuplicateName(name.clone()));
     }
 
-    let task = TaskAM {
+    let task_am = TaskAM {
         id: NotSet,
         name: Set(name),
-    }
-    .save(db)
-    .await?;
+    };
+    let task_res = TaskE::insert(task_am).exec(db).await?;
 
-    Ok(task)
+    Ok(task_res.last_insert_id)
 }
 
 #[instrument(level = "info", skip(db))]
 pub async fn find_task_by_name(db: &DatabaseConnection, name: String) -> Result<TaskM, TaskError> {
-    tracing::info!("select task by name");
+    tracing::info!("find_task_by_name");
 
-    let task_res = task::Entity::find()
+    let task_res = TaskE::find()
         .filter(task::Column::Name.eq(name.clone()))
         .one(db)
         .await?;
 
     match task_res {
         Some(task) => Ok(task),
-        None => Err(TaskError::NotFound(name)),
+        None => Err(TaskError::NotFoundName(name)),
+    }
+}
+
+#[instrument(level = "info", skip(db))]
+pub async fn find_task_by_id(db: &DatabaseConnection, task_id: i32) -> Result<TaskM, TaskError> {
+    tracing::info!("find_task_by_id");
+
+    let task_res = TaskE::find_by_id(task_id).one(db).await?;
+
+    match task_res {
+        Some(task) => Ok(task),
+        None => Err(TaskError::NotFoundId(task_id)),
     }
 }
 
 #[instrument(level = "info", skip(db))]
 pub async fn remove_task(db: &DatabaseConnection, name: String) -> Result<TaskM, TaskError> {
-    tracing::info!("deleting task");
+    tracing::info!("delete_task");
 
     let task = find_task_by_name(db, name.clone())
         .await
-        .map_err(|_| TaskError::NotFound(name.clone()))?;
+        .map_err(|_| TaskError::NotFoundName(name.clone()))?;
 
     TaskE::delete_by_id(task.id).exec(db).await?;
+    Ok(task)
+}
+
+#[instrument(level = "info", skip(db))]
+pub async fn start_task_by_name(db: &DatabaseConnection, name: String) -> Result<TaskM, TaskError> {
+    tracing::info!("start_task_by_name");
+
+    let task: TaskM = match add_task(db, name.clone()).await {
+        Ok(task_id) => find_task_by_id(db, task_id).await?,
+        Err(TaskError::DuplicateName(_)) => find_task_by_name(db, name).await?,
+        Err(e) => return Err(e),
+    };
+
+    start_interval(db, task.id).await?;
+
     Ok(task)
 }
