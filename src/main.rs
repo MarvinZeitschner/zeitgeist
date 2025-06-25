@@ -1,7 +1,11 @@
 use clap::Parser;
 use dotenvy::dotenv;
 use zeitgeist::{
-    cli::Cli, database, error::AppError, logging, services::task::task_service::add_task,
+    cli::Cli,
+    database,
+    error::AppError,
+    logging,
+    services::task::task_service::{add_task, remove_task},
 };
 
 #[tokio::main]
@@ -14,7 +18,12 @@ async fn main() -> Result<(), AppError> {
     let db = database::connect_db().await?;
 
     match cli.cmd {
-        zeitgeist::cli::Commands::Add { name } => add_task(&db, name).await?,
+        zeitgeist::cli::Commands::Add { name } => {
+            add_task(&db, name).await?;
+        }
+        zeitgeist::cli::Commands::Rm { name } => {
+            remove_task(&db, name).await?;
+        }
         _ => return Ok(()),
     };
 
