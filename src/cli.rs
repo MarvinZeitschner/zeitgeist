@@ -11,6 +11,7 @@ pub struct Cli {
 pub enum Commands {
     Add { name: String },
     Start { name: String },
+    End { name: String },
     List,
     Rm { name: String },
 }

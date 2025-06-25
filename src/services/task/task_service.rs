@@ -6,7 +6,8 @@ use sea_orm::{
 use tracing::instrument;
 
 use crate::services::{
-    task::error::TaskError, task_interval::task_interval_service::start_interval,
+    task::error::TaskError,
+    task_interval::task_interval_service::{end_interval, start_interval},
 };
 
 #[instrument(level = "info", skip(db))]
@@ -77,6 +78,21 @@ pub async fn start_task_by_name(db: &DatabaseConnection, name: String) -> Result
 
     if start_interval(db, task.id).await.is_err() {
         return Err(TaskError::AlreadyRunning(name));
+    }
+
+    Ok(task)
+}
+
+#[instrument(level = "info", skip(db))]
+pub async fn end_task_by_name(db: &DatabaseConnection, name: String) -> Result<TaskM, TaskError> {
+    tracing::info!("end_task_by_name");
+
+    let task = find_task_by_name(db, name.clone()).await?;
+
+    let interval_res = end_interval(db, task.id).await;
+
+    if interval_res.is_err() {
+        return Err(TaskError::NotRunning(name));
     }
 
     Ok(task)

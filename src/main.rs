@@ -5,7 +5,7 @@ use zeitgeist::{
     database,
     error::AppError,
     logging,
-    services::task::task_service::{add_task, remove_task, start_task_by_name},
+    services::task::task_service::{add_task, end_task_by_name, remove_task, start_task_by_name},
 };
 
 #[tokio::main]
@@ -38,6 +38,9 @@ async fn cli() -> Result<(), AppError> {
         }
         zeitgeist::cli::Commands::Start { name } => {
             start_task_by_name(&db, name).await?;
+        }
+        zeitgeist::cli::Commands::End { name } => {
+            end_task_by_name(&db, name).await?;
         }
         _ => return Ok(()),
     };

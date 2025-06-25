@@ -1,6 +1,6 @@
 use thiserror::Error;
 
-use crate::services::task_interval::error::TaskIntervalError;
+use crate::services::task_interval::error::IntervalError;
 
 #[derive(Error, Debug)]
 pub enum TaskError {
@@ -8,7 +8,7 @@ pub enum TaskError {
     Db(#[from] sea_orm::DbErr),
 
     #[error(transparent)]
-    Interval(#[from] TaskIntervalError),
+    Interval(#[from] IntervalError),
 
     #[error("Task '{0}' not found")]
     NotFoundName(String),
@@ -21,4 +21,7 @@ pub enum TaskError {
 
     #[error("Task '{0}' is already running")]
     AlreadyRunning(String),
+
+    #[error("Task '{0}' is not running")]
+    NotRunning(String),
 }
