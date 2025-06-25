@@ -10,6 +10,7 @@ pub struct Cli {
 #[derive(Subcommand)]
 pub enum Commands {
     Add { name: String },
+    Start { name: String },
     List,
     Rm { name: String },
 }
