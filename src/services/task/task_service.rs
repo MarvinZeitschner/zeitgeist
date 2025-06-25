@@ -55,7 +55,7 @@ pub async fn find_task_by_id(db: &DatabaseConnection, task_id: i32) -> Result<Ta
 
 #[instrument(level = "info", skip(db))]
 pub async fn remove_task(db: &DatabaseConnection, name: String) -> Result<TaskM, TaskError> {
-    tracing::info!("delete_task");
+    tracing::info!("remove_task");
 
     let task = find_task_by_name(db, name.clone())
         .await
@@ -71,11 +71,13 @@ pub async fn start_task_by_name(db: &DatabaseConnection, name: String) -> Result
 
     let task: TaskM = match add_task(db, name.clone()).await {
         Ok(task_id) => find_task_by_id(db, task_id).await?,
-        Err(TaskError::DuplicateName(_)) => find_task_by_name(db, name).await?,
+        Err(TaskError::DuplicateName(_)) => find_task_by_name(db, name.clone()).await?,
         Err(e) => return Err(e),
     };
 
-    start_interval(db, task.id).await?;
+    if start_interval(db, task.id).await.is_err() {
+        return Err(TaskError::AlreadyRunning(name));
+    }
 
     Ok(task)
 }

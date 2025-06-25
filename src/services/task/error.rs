@@ -18,4 +18,7 @@ pub enum TaskError {
 
     #[error("Task '{0}' already exists")]
     DuplicateName(String),
+
+    #[error("Task '{0}' is already running")]
+    AlreadyRunning(String),
 }
