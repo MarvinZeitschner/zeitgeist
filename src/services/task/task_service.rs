@@ -6,11 +6,15 @@ use sea_orm::{
 };
 use tracing::instrument;
 
-use crate::error::AppError;
+use crate::services::task::error::TaskError;
 
 #[instrument(level = "info", skip(db))]
-pub async fn add_task(db: &DatabaseConnection, name: String) -> Result<TaskAM, AppError> {
+pub async fn add_task(db: &DatabaseConnection, name: String) -> Result<TaskAM, TaskError> {
     tracing::info!("insert task");
+
+    if (find_task_by_name(db, name.clone()).await).is_ok() {
+        return Err(TaskError::DuplicateName(name.clone()));
+    }
 
     let task = TaskAM {
         id: NotSet,
@@ -23,31 +27,28 @@ pub async fn add_task(db: &DatabaseConnection, name: String) -> Result<TaskAM, A
 }
 
 #[instrument(level = "info", skip(db))]
-pub async fn find_task_by_name(
-    db: &DatabaseConnection,
-    name: String,
-) -> Result<Option<TaskM>, AppError> {
+pub async fn find_task_by_name(db: &DatabaseConnection, name: String) -> Result<TaskM, TaskError> {
     tracing::info!("select task by name");
 
-    let task = task::Entity::find()
-        .filter(task::Column::Name.eq(name))
+    let task_res = task::Entity::find()
+        .filter(task::Column::Name.eq(name.clone()))
         .one(db)
         .await?;
 
-    Ok(task)
+    match task_res {
+        Some(task) => Ok(task),
+        None => Err(TaskError::NotFound(name)),
+    }
 }
 
 #[instrument(level = "info", skip(db))]
-pub async fn remove_task(db: &DatabaseConnection, name: String) -> Result<TaskM, AppError> {
+pub async fn remove_task(db: &DatabaseConnection, name: String) -> Result<TaskM, TaskError> {
     tracing::info!("deleting task");
 
-    let task = find_task_by_name(db, name.clone()).await?;
+    let task = find_task_by_name(db, name.clone())
+        .await
+        .map_err(|_| TaskError::NotFound(name.clone()))?;
 
-    match task {
-        Some(task) => {
-            TaskE::delete_by_id(task.id).exec(db).await?;
-            Ok(task)
-        }
-        None => Err(AppError::Db(sea_orm::DbErr::RecordNotFound(name))),
-    }
+    TaskE::delete_by_id(task.id).exec(db).await?;
+    Ok(task)
 }

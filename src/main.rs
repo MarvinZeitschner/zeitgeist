@@ -13,6 +13,18 @@ async fn main() -> Result<(), AppError> {
     dotenv().ok();
     logging::init();
 
+    if let Err(e) = cli().await {
+        tracing::error!("{}", e);
+        eprintln!("Error: {}", e);
+        std::process::exit(1);
+    }
+
+    // Migrator::up(&conn, None).await.unwrap();
+
+    Ok(())
+}
+
+async fn cli() -> Result<(), AppError> {
     let cli = Cli::parse();
 
     let db = database::connect_db().await?;
@@ -26,8 +38,6 @@ async fn main() -> Result<(), AppError> {
         }
         _ => return Ok(()),
     };
-
-    // Migrator::up(&conn, None).await.unwrap();
 
     Ok(())
 }
