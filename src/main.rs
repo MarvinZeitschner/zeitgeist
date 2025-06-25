@@ -1,17 +1,24 @@
 use clap::Parser;
 use dotenvy::dotenv;
-use migration::{Migrator, MigratorTrait};
-use zeitgeist::{cli::Cli, database, error::AppError, logging};
+use zeitgeist::{
+    cli::Cli, database, error::AppError, logging, services::task::task_service::add_task,
+};
 
 #[tokio::main]
 async fn main() -> Result<(), AppError> {
     dotenv().ok();
     logging::init();
 
-    let _cli = Cli::parse();
+    let cli = Cli::parse();
 
-    let conn = database::connect_db().await?;
-    Migrator::up(&conn, None).await.unwrap();
+    let db = database::connect_db().await?;
+
+    match cli.cmd {
+        zeitgeist::cli::Commands::Add { name } => add_task(&db, name).await?,
+        _ => return Ok(()),
+    };
+
+    // Migrator::up(&conn, None).await.unwrap();
 
     Ok(())
 }
