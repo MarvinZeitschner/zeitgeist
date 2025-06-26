@@ -109,6 +109,21 @@ pub async fn get_all_tasks(db: &DatabaseConnection) -> Result<Vec<TaskM>, TaskEr
 }
 
 #[instrument(level = "info", skip(db))]
+pub async fn get_all_tasks_with_intervals(
+    db: &DatabaseConnection,
+) -> Result<Vec<(TaskM, Vec<IntervalM>)>, TaskError> {
+    tracing::info!("get_all_tasks");
+
+    let tasks = TaskE::find()
+        .order_by_asc(TaskCol::Id)
+        .find_with_related(IntervalE)
+        .all(db)
+        .await?;
+
+    Ok(tasks)
+}
+
+#[instrument(level = "info", skip(db))]
 pub async fn get_tasks_and_intervals_by_name(
     db: &DatabaseConnection,
     name: String,

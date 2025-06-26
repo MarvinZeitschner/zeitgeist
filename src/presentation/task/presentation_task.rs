@@ -4,7 +4,9 @@ use tabled::{settings::Style, Table};
 use tracing::instrument;
 
 use crate::logging::logging_interval::IntervalRow;
-use crate::services::task::task_service::{get_all_tasks, get_tasks_and_intervals_by_name};
+use crate::services::task::task_service::{
+    get_all_tasks_with_intervals, get_tasks_and_intervals_by_name,
+};
 use crate::util::date::format_duration;
 use crate::{logging::logging_task::TaskRow, services::task::error::TaskError};
 
@@ -12,7 +14,7 @@ use crate::{logging::logging_task::TaskRow, services::task::error::TaskError};
 pub async fn list_tasks(db: &DatabaseConnection) -> Result<(), TaskError> {
     tracing::info!("list_tasks");
 
-    let tasks = get_all_tasks(db).await?;
+    let tasks = get_all_tasks_with_intervals(db).await?;
 
     let rows: Vec<TaskRow> = tasks.into_iter().map(TaskRow::from).collect();
 
