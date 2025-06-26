@@ -1,4 +1,4 @@
-use std::env::VarError;
+use std::{env::VarError, io};
 
 use sea_orm::DbErr;
 use thiserror::Error;
@@ -12,6 +12,9 @@ pub enum AppError {
 
     #[error("database error: {0}")]
     Db(#[from] DbErr),
+
+    #[error("Io error: {0}")]
+    Io(#[from] io::Error),
 
     #[error(transparent)]
     Task(#[from] TaskError),

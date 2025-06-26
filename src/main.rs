@@ -1,5 +1,6 @@
 use clap::Parser;
 use dotenvy::dotenv;
+use migration::{Migrator, MigratorTrait};
 use zeitgeist::{
     cli::Cli,
     database,
@@ -12,15 +13,16 @@ use zeitgeist::{
 #[tokio::main]
 async fn main() -> Result<(), AppError> {
     dotenv().ok();
-    logging::tracing::init();
+    #[cfg(debug_assertions)]
+    {
+        logging::tracing::init();
+    }
 
     if let Err(e) = cli().await {
         tracing::error!("{}", e);
         eprintln!("Error: {}", e);
         std::process::exit(1);
     }
-
-    // Migrator::up(&conn, None).await.unwrap();
 
     Ok(())
 }
@@ -29,6 +31,7 @@ async fn cli() -> Result<(), AppError> {
     let cli = Cli::parse();
 
     let db = database::connect_db().await?;
+    Migrator::up(&db, None).await.unwrap();
 
     match cli.cmd {
         zeitgeist::cli::Commands::Add { name } => {

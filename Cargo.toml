@@ -20,6 +20,7 @@ tokio = { version = "1.45.1", features = ["full"] }
 # Config
 serde = "1.0.219"
 dotenvy = "0.15.7"
+directories = "6.0.0"
 
 # Logging
 tracing = "0.1.41"
