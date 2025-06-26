@@ -27,7 +27,12 @@ impl MigrationTrait for Migration {
                             .not_null(),
                     )
                     .col(ColumnDef::new(TaskInterval::EndTime).timestamp().null())
-                    .col(ColumnDef::new(TaskInterval::Note).string().null())
+                    .col(
+                        ColumnDef::new(TaskInterval::Comment)
+                            .string()
+                            .check(Expr::cust("LENGTH(comment) <= 127"))
+                            .null(),
+                    )
                     .foreign_key(
                         ForeignKey::create()
                             .from(TaskInterval::Table, TaskInterval::TaskId)
@@ -57,5 +62,5 @@ enum TaskInterval {
     TaskId,
     StartTime,
     EndTime,
-    Note,
+    Comment,
 }

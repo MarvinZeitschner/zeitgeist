@@ -49,6 +49,7 @@ pub async fn list_task_with_intervals_by_name(
         start: String::new(),
         end: String::new(),
         duration: format_duration(total_duration),
+        comment: "".to_owned(),
     });
 
     let mut table = Table::new(rows);

@@ -3,9 +3,9 @@ use entity::task_interval::{
     ActiveModel as IntervalAM, Column as IntervalCol, Entity as IntervalE, Model as IntervalM,
 };
 use sea_orm::{
-    ActiveModelTrait,
+    sqlx, ActiveModelTrait,
     ActiveValue::{NotSet, Set},
-    ColumnTrait, DatabaseConnection, EntityTrait, QueryFilter,
+    ColumnTrait, DatabaseConnection, DbErr, EntityTrait, QueryFilter,
 };
 use tracing::instrument;
 
@@ -48,7 +48,7 @@ pub async fn start_interval(
         task_id: Set(task_id),
         start_time: Set(Utc::now()),
         end_time: Set(None),
-        note: Set(None),
+        comment: Set(None),
     }
     .save(db)
     .await?;
@@ -60,6 +60,7 @@ pub async fn start_interval(
 pub async fn end_interval(
     db: &DatabaseConnection,
     task_id: i32,
+    comment: Option<String>,
 ) -> Result<IntervalM, IntervalError> {
     tracing::info!("end_interval");
 
@@ -71,8 +72,20 @@ pub async fn end_interval(
     };
 
     interval.end_time = Set(Some(Utc::now()));
+    interval.comment = Set(comment);
 
-    let updated_interval = interval.update(db).await?;
+    let updated_interval_res = interval.update(db).await;
 
-    Ok(updated_interval)
+    match updated_interval_res {
+        Ok(update_interval) => Ok(update_interval),
+        Err(err) => {
+            if let DbErr::Exec(sea_orm::RuntimeErr::SqlxError(sqlx::Error::Database(err))) = &err {
+                if err.is_check_violation() {
+                    return Err(IntervalError::CommentTooLong());
+                }
+            }
+
+            return Err(IntervalError::Db(err));
+        }
+    }
 }

@@ -13,4 +13,7 @@ pub enum IntervalError {
 
     #[error("TaskInterval with task-id '{0}' not found")]
     NotFoundTaskId(i32),
+
+    #[error("Comment too long. Max lengt: 127 character")]
+    CommentTooLong(),
 }

@@ -11,7 +11,7 @@ pub struct Cli {
 pub enum Commands {
     Add { name: String },
     Start { name: String },
-    End { name: String },
+    End(EndArgs),
     List(ListArgs),
     Rm { name: String },
 }
@@ -20,4 +20,12 @@ pub enum Commands {
 pub struct ListArgs {
     #[arg(short, long)]
     pub task: Option<String>,
+}
+
+#[derive(Args, Debug)]
+pub struct EndArgs {
+    pub name: String,
+
+    #[arg(short, long)]
+    pub comment: Option<String>,
 }

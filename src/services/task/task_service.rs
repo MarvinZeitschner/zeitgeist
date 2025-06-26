@@ -85,18 +85,26 @@ pub async fn start_task_by_name(db: &DatabaseConnection, name: String) -> Result
 }
 
 #[instrument(level = "info", skip(db))]
-pub async fn end_task_by_name(db: &DatabaseConnection, name: String) -> Result<TaskM, TaskError> {
+pub async fn end_task_by_name(
+    db: &DatabaseConnection,
+    name: String,
+    comment: Option<String>,
+) -> Result<TaskM, TaskError> {
     tracing::info!("end_task_by_name");
 
     let task = find_task_by_name(db, name.clone()).await?;
 
-    let interval_res = end_interval(db, task.id).await;
+    let interval_res = end_interval(db, task.id, comment).await;
 
-    if interval_res.is_err() {
-        return Err(TaskError::NotRunning(name));
+    match interval_res {
+        Ok(_) => Ok(task),
+        Err(err) => match err {
+            crate::services::task_interval::error::IntervalError::NotRunning(_) => {
+                Err(TaskError::NotRunning(task.name))
+            }
+            _ => Err(TaskError::Interval(err)),
+        },
     }
-
-    Ok(task)
 }
 
 #[instrument(level = "info", skip(db))]

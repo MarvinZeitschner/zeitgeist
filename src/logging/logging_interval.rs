@@ -11,6 +11,8 @@ pub struct IntervalRow {
     pub end: String,
     #[tabled(rename = "Duration")]
     pub duration: String,
+    #[tabled(rename = "Comment")]
+    pub comment: String,
 }
 
 impl<'a> From<&'a IntervalM> for IntervalRow {
@@ -26,6 +28,7 @@ impl<'a> From<&'a IntervalM> for IntervalRow {
             start,
             end,
             duration,
+            comment: interval.comment.clone().unwrap_or_default(),
         }
     }
 }

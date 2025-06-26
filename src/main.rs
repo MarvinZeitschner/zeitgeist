@@ -40,8 +40,8 @@ async fn cli() -> Result<(), AppError> {
         zeitgeist::cli::Commands::Start { name } => {
             start_task_by_name(&db, name).await?;
         }
-        zeitgeist::cli::Commands::End { name } => {
-            end_task_by_name(&db, name).await?;
+        zeitgeist::cli::Commands::End(args) => {
+            end_task_by_name(&db, args.name, args.comment).await?;
         }
         zeitgeist::cli::Commands::List(args) => {
             if let Some(name) = args.task {

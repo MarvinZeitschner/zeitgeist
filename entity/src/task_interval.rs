@@ -10,7 +10,7 @@ pub struct Model {
     pub task_id: i32,
     pub start_time: DateTimeUtc,
     pub end_time: Option<DateTimeUtc>,
-    pub note: Option<String>,
+    pub comment: Option<String>,
 }
 
 #[derive(Copy, Clone, Debug, EnumIter, DeriveRelation)]
