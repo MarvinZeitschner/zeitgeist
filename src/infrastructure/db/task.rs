@@ -7,6 +7,7 @@ use sea_orm::{
     ActiveValue::{NotSet, Set},
     ColumnTrait, DatabaseConnection, EntityTrait, QueryFilter,
 };
+use tracing::instrument;
 
 use crate::domain::{error::DomainError, models::task::Task, repositories::task::TaskRepository};
 
@@ -16,6 +17,7 @@ pub struct SeaOrmTaskRepository {
 }
 
 impl SeaOrmTaskRepository {
+    #[instrument(level = "debug", skip(db))]
     pub fn new(db: Arc<DatabaseConnection>) -> Self {
         Self { db }
     }
@@ -37,6 +39,17 @@ impl SeaOrmTaskRepository {
 
 #[async_trait]
 impl TaskRepository for SeaOrmTaskRepository {
+    #[instrument(level = "debug", skip(self), err)]
+    async fn find_by_id(&self, id: i32) -> Result<Option<Task>, DomainError> {
+        let model = TaskE::find_by_id(id)
+            .one(&*self.db)
+            .await
+            .map_err(|e| DomainError::RepositoryError(e.into()))?;
+
+        Ok(model.map(Self::to_domain_model))
+    }
+
+    #[instrument(level = "debug", skip(self), err)]
     async fn find_by_name(&self, name: &str) -> Result<Option<Task>, DomainError> {
         let model = TaskE::find()
             .filter(TaskCol::Name.eq(name))
@@ -47,6 +60,7 @@ impl TaskRepository for SeaOrmTaskRepository {
         Ok(model.map(Self::to_domain_model))
     }
 
+    #[instrument(level = "debug", skip(self), err)]
     async fn find_all(&self) -> Result<Vec<Task>, DomainError> {
         let model = TaskE::find()
             .all(&*self.db)
@@ -56,6 +70,7 @@ impl TaskRepository for SeaOrmTaskRepository {
         Ok(model.into_iter().map(Self::to_domain_model).collect())
     }
 
+    #[instrument(level = "debug", skip(self), err)]
     async fn create(&self, task: &Task) -> Result<Task, DomainError> {
         let active_model = TaskAM {
             id: NotSet,

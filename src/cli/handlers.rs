@@ -1,7 +1,10 @@
 use std::sync::Arc;
 
 use crate::{
-    application::{commands::task::CreateTaskCommandInput, services::task::TaskTrackingService},
+    application::{
+        commands::{task::CreateTaskCommandInput, task_interval::StartTaskCommandInput},
+        services::task::TaskTrackingService,
+    },
     cli::formatter::format_tasks_list,
     error::AppError,
 };
@@ -15,6 +18,19 @@ pub async fn handle_task_add_command(
     let task = service.create_task(input).await?;
 
     println!("Task created: Id: {}, Name: {}", task.id, task.name);
+
+    Ok(())
+}
+
+pub async fn handle_task_start_command(
+    service: Arc<TaskTrackingService>,
+    task_name: String,
+) -> Result<(), AppError> {
+    let input = StartTaskCommandInput { task_name };
+
+    let _interval = service.start_task(input).await?;
+    // TODO: Add the formatter here
+    println!("Task started");
 
     Ok(())
 }

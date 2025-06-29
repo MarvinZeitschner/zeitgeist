@@ -5,9 +5,12 @@ use dotenvy::dotenv;
 use sea_orm::DatabaseConnection;
 use zeitgeist::application::services::task::TaskTrackingService;
 use zeitgeist::cli::app::Cli;
-use zeitgeist::cli::handlers::{handle_list_command, handle_task_add_command};
+use zeitgeist::cli::handlers::{
+    handle_list_command, handle_task_add_command, handle_task_start_command,
+};
 use zeitgeist::error::AppError;
 use zeitgeist::infrastructure::db::task::SeaOrmTaskRepository;
+use zeitgeist::infrastructure::db::task_interval::SeaOrmTaskIntervalRepository;
 use zeitgeist::util::database::connect_db;
 use zeitgeist::{cli, util};
 
@@ -31,14 +34,18 @@ async fn main() -> Result<(), AppError> {
     // }
 
     let task_repo = Arc::new(SeaOrmTaskRepository::new(Arc::clone(&db)));
+    let task_interval_repo = Arc::new(SeaOrmTaskIntervalRepository::new(Arc::clone(&db)));
 
-    let task_tracking_service = Arc::new(TaskTrackingService::new(task_repo));
+    let task_tracking_service = Arc::new(TaskTrackingService::new(task_repo, task_interval_repo));
 
     let result = match cli.command {
         cli::app::Commands::AddTask { name } => {
             handle_task_add_command(task_tracking_service, name).await
         }
         cli::app::Commands::List {} => handle_list_command(task_tracking_service).await,
+        cli::app::Commands::Start { task } => {
+            handle_task_start_command(task_tracking_service, task).await
+        }
     };
 
     if let Err(e) = result {

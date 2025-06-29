@@ -3,8 +3,21 @@ use thiserror::Error;
 #[derive(Error, Debug)]
 pub enum DomainError {
     // --- Task-related errors ---
+    #[error("Task with id '{0}' not found.")]
+    TaskNotFound(i32),
+
     #[error("Task with name '{0}' already exists.")]
     TaskAlreadyExists(String),
+
+    // --- Interval-related errors ---
+    #[error("Task is not running.")]
+    TaskNotRunning(),
+
+    #[error("A task is already running.")]
+    TaskAlreadyRunning(),
+
+    #[error("Interval with id '{0}' not found")]
+    TaskIntervalNotFound(i32),
 
     // --- Infrastructure/Repository Bridge Error ---
     #[error("Repository error: {0}")]
