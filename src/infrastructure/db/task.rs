@@ -1,0 +1,61 @@
+use std::sync::Arc;
+
+use async_trait::async_trait;
+use entity::task::{ActiveModel as TaskAM, Column as TaskCol, Entity as TaskE, Model as TaskM};
+use sea_orm::{
+    ActiveModelTrait,
+    ActiveValue::{NotSet, Set},
+    ColumnTrait, DatabaseConnection, EntityTrait, QueryFilter,
+};
+
+use crate::domain::{error::DomainError, models::task::Task, repositories::task::TaskRepository};
+
+pub struct SeaOrmTaskRepository {
+    db: Arc<DatabaseConnection>,
+}
+
+impl SeaOrmTaskRepository {
+    pub fn new(db: Arc<DatabaseConnection>) -> Self {
+        Self { db }
+    }
+
+    fn to_domain_model(model: TaskM) -> Task {
+        Task {
+            id: Some(model.id),
+            name: model.name,
+        }
+    }
+
+    fn from_domain_model(domain: &Task) -> TaskAM {
+        TaskAM {
+            id: domain.id.map(Set).unwrap_or(NotSet),
+            name: Set(domain.name.clone()),
+        }
+    }
+}
+
+#[async_trait]
+impl TaskRepository for SeaOrmTaskRepository {
+    async fn find_by_name(&self, name: &str) -> Result<Option<Task>, DomainError> {
+        let model = TaskE::find()
+            .filter(TaskCol::Name.eq(name))
+            .one(&*self.db)
+            .await
+            .map_err(|e| DomainError::RepositoryError(e.into()))?;
+        Ok(model.map(Self::to_domain_model))
+    }
+
+    async fn create(&self, task: &Task) -> Result<Task, DomainError> {
+        let active_model = TaskAM {
+            id: NotSet,
+            name: Set(task.name.clone()),
+        };
+
+        let res = active_model
+            .insert(&*self.db)
+            .await
+            .map_err(|e| DomainError::RepositoryError(e.into()))?;
+
+        Ok(Self::to_domain_model(res))
+    }
+}

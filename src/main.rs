@@ -1,59 +1,47 @@
+use std::sync::Arc;
+
 use clap::Parser;
 use dotenvy::dotenv;
-use migration::{Migrator, MigratorTrait};
-use zeitgeist::{
-    cli::Cli,
-    database,
-    error::AppError,
-    logging,
-    presentation::task::presentation_task::{list_task_with_intervals_by_name, list_tasks},
-    services::task::task_service::{add_task, end_task_by_name, remove_task, start_task_by_name},
-};
+use sea_orm::DatabaseConnection;
+use zeitgeist::application::services::task::TaskTrackingService;
+use zeitgeist::cli;
+use zeitgeist::cli::app::Cli;
+use zeitgeist::cli::handlers;
+use zeitgeist::error::AppError;
+use zeitgeist::infrastructure::db::task::SeaOrmTaskRepository;
+use zeitgeist::util::database::connect_db;
 
 #[tokio::main]
 async fn main() -> Result<(), AppError> {
     dotenv().ok();
-    #[cfg(debug_assertions)]
-    {
-        logging::tracing::init();
-    }
-
-    if let Err(e) = cli().await {
-        tracing::error!("{}", e);
-        eprintln!("Error: {}", e);
-        std::process::exit(1);
-    }
-
-    Ok(())
-}
-
-async fn cli() -> Result<(), AppError> {
     let cli = Cli::parse();
 
-    let db = database::connect_db().await?;
-    Migrator::up(&db, None).await.unwrap();
+    let db: Arc<DatabaseConnection> = Arc::new(connect_db().await?);
 
-    match cli.cmd {
-        zeitgeist::cli::Commands::Add { name } => {
-            add_task(&db, name).await?;
-        }
-        zeitgeist::cli::Commands::Rm { name } => {
-            remove_task(&db, name).await?;
-        }
-        zeitgeist::cli::Commands::Start { name } => {
-            start_task_by_name(&db, name).await?;
-        }
-        zeitgeist::cli::Commands::End(args) => {
-            end_task_by_name(&db, args.name, args.comment).await?;
-        }
-        zeitgeist::cli::Commands::List(args) => {
-            if let Some(name) = args.task {
-                list_task_with_intervals_by_name(&db, name).await?;
-            } else {
-                list_tasks(&db).await?;
-            }
+    // if let Cli {
+    //     command: cli::app::Commands::InitDb {},
+    // } = &cli
+    // {
+    //     cli_io::print_success("Running database migrations...");
+    //     migrations::Migrator::up(&*db, None).await?;
+    //     cli_io::print_success("Database migrations completed.");
+    //     return Ok(());
+    // }
+
+    let task_repo = Arc::new(SeaOrmTaskRepository::new(Arc::clone(&db)));
+
+    let task_tracking_service = Arc::new(TaskTrackingService::new(task_repo));
+
+    let result = match cli.command {
+        cli::app::Commands::AddTask { name } => {
+            handlers::handle_task_add_command(task_tracking_service, name).await
         }
     };
+
+    if let Err(e) = result {
+        eprintln!("{}", &e.to_string());
+        std::process::exit(1);
+    }
 
     Ok(())
 }

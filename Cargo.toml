@@ -16,6 +16,7 @@ sea-orm = { version = "1.1.0", features = [
 entity = { path = "entity" }
 migration = { path = "migration" }
 tokio = { version = "1.45.1", features = ["full"] }
+async-trait = "0.1.88"
 
 # Config
 serde = "1.0.219"
@@ -35,3 +36,4 @@ chrono = "0.4.41"
 # Error Handling
 thiserror = "2.0.12"
 tabled = "0.20.0"
+anyhow = "1.0.98"

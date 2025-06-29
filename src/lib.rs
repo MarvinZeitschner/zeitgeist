@@ -1,7 +1,7 @@
+pub mod application;
 pub mod cli;
-pub mod database;
+pub mod domain;
 pub mod error;
-pub mod logging;
-pub mod presentation;
-pub mod services;
+pub mod infrastructure;
 pub mod util;
+
