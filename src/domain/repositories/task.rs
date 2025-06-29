@@ -2,8 +2,10 @@ use async_trait::async_trait;
 
 use crate::domain::{error::DomainError, models::task::Task};
 
+use std::fmt::Debug;
+
 #[async_trait]
-pub trait TaskRepository: Send + Sync {
+pub trait TaskRepository: Send + Sync + Debug {
     async fn find_by_name(&self, name: &str) -> Result<Option<Task>, DomainError>;
     async fn create(&self, task: &Task) -> Result<Task, DomainError>;
 }

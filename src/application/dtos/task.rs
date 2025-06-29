@@ -1,5 +1,6 @@
 use crate::domain::models::task::Task;
 
+#[derive(Debug)]
 pub struct TaskOutput {
     pub id: i32,
     pub name: String,

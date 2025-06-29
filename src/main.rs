@@ -4,16 +4,18 @@ use clap::Parser;
 use dotenvy::dotenv;
 use sea_orm::DatabaseConnection;
 use zeitgeist::application::services::task::TaskTrackingService;
-use zeitgeist::cli;
 use zeitgeist::cli::app::Cli;
 use zeitgeist::cli::handlers;
 use zeitgeist::error::AppError;
 use zeitgeist::infrastructure::db::task::SeaOrmTaskRepository;
 use zeitgeist::util::database::connect_db;
+use zeitgeist::{cli, util};
 
 #[tokio::main]
 async fn main() -> Result<(), AppError> {
     dotenv().ok();
+    util::tracing::init();
+
     let cli = Cli::parse();
 
     let db: Arc<DatabaseConnection> = Arc::new(connect_db().await?);

@@ -1,4 +1,5 @@
 use entity::task::Model as TaskM;
+use tracing::instrument;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Task {
@@ -16,6 +17,7 @@ impl From<TaskM> for Task {
 }
 
 impl Task {
+    #[instrument(level = "trace", skip(name))]
     pub fn new(name: String) -> Self {
         Self { id: None, name }
     }

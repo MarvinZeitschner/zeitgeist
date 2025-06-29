@@ -1,19 +1,24 @@
 use std::sync::Arc;
 
+use tracing::instrument;
+
 use crate::{
     application::{commands::task::CreateTaskCommandInput, dtos::task::TaskOutput},
     domain::{error::DomainError, models::task::Task, repositories::task::TaskRepository},
 };
 
+#[derive(Debug)]
 pub struct TaskTrackingService {
     task_repo: Arc<dyn TaskRepository>,
 }
 
 impl TaskTrackingService {
+    #[instrument(level = "info", skip_all)]
     pub fn new(task_repo: Arc<dyn TaskRepository>) -> Self {
         Self { task_repo }
     }
 
+    #[instrument(level = "info", skip(self), err)]
     pub async fn create_task(
         &self,
         input: CreateTaskCommandInput,

@@ -10,6 +10,7 @@ use sea_orm::{
 
 use crate::domain::{error::DomainError, models::task::Task, repositories::task::TaskRepository};
 
+#[derive(Debug)]
 pub struct SeaOrmTaskRepository {
     db: Arc<DatabaseConnection>,
 }
