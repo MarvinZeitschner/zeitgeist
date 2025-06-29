@@ -26,6 +26,7 @@ directories = "6.0.0"
 # Logging
 tracing = "0.1.41"
 tracing-subscriber = { version = "0.3.19", features = ["env-filter", "fmt"] }
+tabled = "0.20.0"
 
 # CLI
 clap = { version = "4.5.40", features = ["derive"] }
@@ -35,5 +36,4 @@ chrono = "0.4.41"
 
 # Error Handling
 thiserror = "2.0.12"
-tabled = "0.20.0"
 anyhow = "1.0.98"

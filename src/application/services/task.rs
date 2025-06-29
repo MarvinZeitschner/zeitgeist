@@ -13,9 +13,16 @@ pub struct TaskTrackingService {
 }
 
 impl TaskTrackingService {
-    #[instrument(level = "info", skip_all)]
+    #[instrument(level = "trace", skip_all)]
     pub fn new(task_repo: Arc<dyn TaskRepository>) -> Self {
         Self { task_repo }
+    }
+
+    #[instrument(level = "info", skip(self), err)]
+    pub async fn get_all_tasks(&self) -> Result<Vec<TaskOutput>, DomainError> {
+        let tasks = self.task_repo.find_all().await?;
+
+        Ok(tasks.into_iter().map(Into::into).collect())
     }
 
     #[instrument(level = "info", skip(self), err)]

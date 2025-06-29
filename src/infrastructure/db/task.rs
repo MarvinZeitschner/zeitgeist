@@ -43,7 +43,17 @@ impl TaskRepository for SeaOrmTaskRepository {
             .one(&*self.db)
             .await
             .map_err(|e| DomainError::RepositoryError(e.into()))?;
+
         Ok(model.map(Self::to_domain_model))
+    }
+
+    async fn find_all(&self) -> Result<Vec<Task>, DomainError> {
+        let model = TaskE::find()
+            .all(&*self.db)
+            .await
+            .map_err(|e| DomainError::RepositoryError(e.into()))?;
+
+        Ok(model.into_iter().map(Self::to_domain_model).collect())
     }
 
     async fn create(&self, task: &Task) -> Result<Task, DomainError> {

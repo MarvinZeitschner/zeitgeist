@@ -10,4 +10,5 @@ pub struct Cli {
 #[derive(Subcommand, Debug)]
 pub enum Commands {
     AddTask { name: String },
+    List {},
 }

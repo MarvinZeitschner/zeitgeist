@@ -7,5 +7,7 @@ use std::fmt::Debug;
 #[async_trait]
 pub trait TaskRepository: Send + Sync + Debug {
     async fn find_by_name(&self, name: &str) -> Result<Option<Task>, DomainError>;
+    async fn find_all(&self) -> Result<Vec<Task>, DomainError>;
+
     async fn create(&self, task: &Task) -> Result<Task, DomainError>;
 }
