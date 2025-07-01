@@ -2,7 +2,10 @@ use std::sync::Arc;
 
 use crate::{
     application::{
-        commands::{task::CreateTaskCommandInput, task_interval::StartTaskCommandInput},
+        commands::{
+            task::CreateTaskCommandInput,
+            task_interval::{StartTaskCommandInput, StopTaskCommandInput},
+        },
         services::task::TaskTrackingService,
     },
     cli::formatter::format_tasks_list,
@@ -31,6 +34,17 @@ pub async fn handle_task_start_command(
     let _interval = service.start_task(input).await?;
     // TODO: Add the formatter here
     println!("Task started");
+
+    Ok(())
+}
+
+pub async fn handle_task_end_command(service: Arc<TaskTrackingService>) -> Result<(), AppError> {
+    let input = StopTaskCommandInput {};
+
+    let _interval = service.stop_task(input).await?;
+
+    // // TODO: Add the formatter here
+    println!("Task stopped");
 
     Ok(())
 }

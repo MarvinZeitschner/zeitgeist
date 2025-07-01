@@ -22,7 +22,7 @@ pub struct SeaOrmTaskIntervalRepository {
 }
 
 impl SeaOrmTaskIntervalRepository {
-    #[instrument(level = "debug", skip(db))]
+    #[instrument(level = "trace", skip(db))]
     pub fn new(db: Arc<DatabaseConnection>) -> Self {
         Self { db }
     }

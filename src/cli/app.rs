@@ -12,4 +12,5 @@ pub enum Commands {
     AddTask { name: String },
     List {},
     Start { task: String },
+    End,
 }

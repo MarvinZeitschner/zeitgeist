@@ -5,7 +5,10 @@ use tracing::instrument;
 
 use crate::{
     application::{
-        commands::{task::CreateTaskCommandInput, task_interval::StartTaskCommandInput},
+        commands::{
+            task::CreateTaskCommandInput,
+            task_interval::{StartTaskCommandInput, StopTaskCommandInput},
+        },
         dtos::{task::TaskOutput, task_interval::TaskIntervalOutput},
     },
     domain::{
@@ -31,43 +34,6 @@ impl TaskTrackingService {
             task_repo,
             task_interval_repo,
         }
-    }
-
-    #[instrument(level = "trace", skip(self, interval), ret)]
-    async fn map_interval_to_output(
-        &self,
-        interval: TaskInterval,
-    ) -> Result<TaskIntervalOutput, DomainError> {
-        let task = self
-            .task_repo
-            .find_by_id(interval.task_id)
-            .await?
-            .ok_or(DomainError::TaskNotFound(interval.task_id))?;
-
-        let duration = interval
-            .total_raw_duration()
-            .map(|d| {
-                let hours = d.num_hours();
-                let minutes = d.num_minutes() % 60;
-                let seconds = d.num_seconds() % 60;
-                format!("{}h {}m {}s", hours, minutes, seconds)
-            })
-            .unwrap_or_else(|| "Running".to_string());
-
-        let formatted_start_time = interval.start_time.format("%Y-%m-%d %H:%M:%S").to_string();
-        let formatted_end_time = interval
-            .end_time
-            .map(|t| t.format("%H:%M:%S").to_string())
-            .unwrap_or_else(|| "N/A".to_string());
-
-        Ok(TaskIntervalOutput {
-            id: interval.id.unwrap_or_default(),
-            task_name: task.name,
-            start_time: formatted_start_time,
-            end_time: formatted_end_time,
-            duration,
-            is_running: interval.is_running(),
-        })
     }
 
     #[instrument(level = "info", skip(self), err)]
@@ -105,14 +71,37 @@ impl TaskTrackingService {
         let task = match self.task_repo.find_by_name(&input.task_name).await? {
             Some(t) => t,
             None => {
-                let new_task = Task::new(input.task_name);
+                let new_task = Task::new(input.task_name.clone());
                 self.task_repo.create(&new_task).await?
             }
         };
 
-        let mut new_interval = TaskInterval::new(task.id.unwrap(), Utc::now());
-        new_interval = self.task_interval_repo.create(&new_interval).await?;
+        let new_interval = TaskInterval::new(task.id.unwrap(), Utc::now());
+        let interval = self.task_interval_repo.create(&new_interval).await?;
 
-        self.map_interval_to_output(new_interval).await
+        Ok((interval, task).into())
+    }
+
+    #[instrument(level = "info", skip(self), err)]
+    pub async fn stop_task(
+        &self,
+        _input: StopTaskCommandInput,
+    ) -> Result<TaskIntervalOutput, DomainError> {
+        let mut running_interval = self
+            .task_interval_repo
+            .find_running_interval()
+            .await?
+            .ok_or(DomainError::TaskNotRunning())?;
+
+        running_interval.stop(Utc::now())?;
+
+        let updated_interval = self.task_interval_repo.update(&running_interval).await?;
+        let task = self
+            .task_repo
+            .find_by_id(updated_interval.task_id)
+            .await?
+            .ok_or(DomainError::TaskNotFound(updated_interval.task_id))?;
+
+        Ok((updated_interval, task).into())
     }
 }

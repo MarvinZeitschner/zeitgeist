@@ -30,7 +30,7 @@ impl TaskInterval {
             return Err(DomainError::TaskNotRunning());
         }
 
-        self.end_time = Some(Utc::now());
+        self.end_time = Some(stop_time);
 
         Ok(())
     }
