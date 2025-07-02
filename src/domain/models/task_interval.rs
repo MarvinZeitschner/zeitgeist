@@ -44,4 +44,12 @@ impl TaskInterval {
     pub fn duration(&self) -> Option<Duration> {
         self.end_time.map(|end_time| end_time - self.start_time)
     }
+
+    #[instrument(level = "info")]
+    pub fn duration_with_default(&self) -> Duration {
+        self.end_time
+            .map_or(Utc::now() - self.start_time, |end_time| {
+                end_time - self.start_time
+            })
+    }
 }

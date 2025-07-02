@@ -2,9 +2,9 @@ use std::sync::Arc;
 
 use crate::{
     application::{
-        commands::{
-            task::CreateTaskCommandInput,
-            task_interval::{StartTaskCommandInput, StopTaskCommandInput},
+        commands::task::{
+            CreateTaskCommandInput, ListTaskCommandInput, StartTaskCommandInput,
+            StopTaskCommandInput,
         },
         services::task::TaskTrackingService,
     },
@@ -50,6 +50,19 @@ pub async fn handle_task_end_command(service: Arc<TaskTrackingService>) -> Resul
 
 pub async fn handle_list_command(service: Arc<TaskTrackingService>) -> Result<(), AppError> {
     let tasks = service.get_all_tasks().await?;
+
+    println!("{}", format_list_as_table(&tasks, "No tasks found"));
+
+    Ok(())
+}
+
+pub async fn handle_list_task_command(
+    service: Arc<TaskTrackingService>,
+    task_name: String,
+) -> Result<(), AppError> {
+    let input = ListTaskCommandInput { task_name };
+
+    let tasks = service.get_all_intervals_for_task(input).await?;
 
     println!("{}", format_list_as_table(&tasks, "No tasks found"));
 

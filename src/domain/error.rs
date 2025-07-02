@@ -9,6 +9,9 @@ pub enum DomainError {
     #[error("Task with name '{0}' already exists.")]
     TaskAlreadyExists(String),
 
+    #[error("Task with name '{0}' doesn't exist.")]
+    TaskNameDoesntExists(String),
+
     // --- Interval-related errors ---
     #[error("Task is not running.")]
     TaskNotRunning(),

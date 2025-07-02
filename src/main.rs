@@ -6,8 +6,8 @@ use sea_orm::DatabaseConnection;
 use zeitgeist::application::services::task::TaskTrackingService;
 use zeitgeist::cli::app::Cli;
 use zeitgeist::cli::handlers::{
-    handle_list_command, handle_task_add_command, handle_task_end_command,
-    handle_task_start_command,
+    handle_list_command, handle_list_task_command, handle_task_add_command,
+    handle_task_end_command, handle_task_start_command,
 };
 use zeitgeist::error::AppError;
 use zeitgeist::infrastructure::db::task::SeaOrmTaskRepository;
@@ -44,7 +44,7 @@ async fn main() -> Result<(), AppError> {
             handle_task_add_command(task_tracking_service, name).await
         }
         cli::app::Commands::List(list_args) => match list_args.task {
-            Some(_) => todo!(),
+            Some(task_name) => handle_list_task_command(task_tracking_service, task_name).await,
             None => handle_list_command(task_tracking_service).await,
         },
         cli::app::Commands::Start { task } => {

@@ -5,13 +5,13 @@ use tracing::instrument;
 
 use crate::{
     application::{
-        commands::{
-            task::CreateTaskCommandInput,
-            task_interval::{StartTaskCommandInput, StopTaskCommandInput},
+        commands::task::{
+            CreateTaskCommandInput, ListTaskCommandInput, StartTaskCommandInput,
+            StopTaskCommandInput,
         },
         dtos::{
-            list_output::ListOutput, start_task_output::StartTaskOutput,
-            stop_task_output::StopTaskOutput,
+            list_output::ListOutput, list_task_output::ListTaskOutput,
+            start_task_output::StartTaskOutput, stop_task_output::StopTaskOutput,
         },
     },
     domain::{
@@ -59,6 +59,31 @@ impl TaskTrackingService {
         }
 
         Ok(list_outputs)
+    }
+
+    #[instrument(level = "info", skip(self), err)]
+    pub async fn get_all_intervals_for_task(
+        &self,
+        input: ListTaskCommandInput,
+    ) -> Result<Vec<ListTaskOutput>, DomainError> {
+        let task = self
+            .task_repo
+            .find_by_name(&input.task_name)
+            .await?
+            .ok_or(DomainError::TaskNameDoesntExists(input.task_name))?;
+
+        let intervals = self
+            .task_interval_repo
+            .find_by_task_id(task.id.unwrap())
+            .await?;
+
+        let mut list_output: Vec<ListTaskOutput> = Vec::with_capacity(intervals.capacity());
+
+        for interval in intervals {
+            list_output.push(interval.into());
+        }
+
+        Ok(list_output)
     }
 
     #[instrument(level = "info", skip(self), err)]
