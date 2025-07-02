@@ -3,15 +3,15 @@ use tabled::Tabled;
 use crate::domain::models::task::Task;
 
 #[derive(Debug, Tabled)]
-pub struct TaskOutput {
+pub struct ListOutput {
     #[tabled(skip)]
     pub id: i32,
     pub name: String,
 }
 
-impl From<Task> for TaskOutput {
+impl From<Task> for ListOutput {
     fn from(value: Task) -> Self {
-        TaskOutput {
+        ListOutput {
             id: value.id.unwrap(),
             name: value.name,
         }

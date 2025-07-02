@@ -9,7 +9,10 @@ use crate::{
             task::CreateTaskCommandInput,
             task_interval::{StartTaskCommandInput, StopTaskCommandInput},
         },
-        dtos::{task::TaskOutput, task_interval::TaskIntervalOutput},
+        dtos::{
+            list_output::ListOutput, start_task_output::StartTaskOutput,
+            stop_task_output::StopTaskOutput,
+        },
     },
     domain::{
         error::DomainError,
@@ -37,7 +40,7 @@ impl TaskTrackingService {
     }
 
     #[instrument(level = "info", skip(self), err)]
-    pub async fn get_all_tasks(&self) -> Result<Vec<TaskOutput>, DomainError> {
+    pub async fn get_all_tasks(&self) -> Result<Vec<ListOutput>, DomainError> {
         let tasks = self.task_repo.find_all().await?;
 
         Ok(tasks.into_iter().map(Into::into).collect())
@@ -47,7 +50,7 @@ impl TaskTrackingService {
     pub async fn create_task(
         &self,
         input: CreateTaskCommandInput,
-    ) -> Result<TaskOutput, DomainError> {
+    ) -> Result<ListOutput, DomainError> {
         if self.task_repo.find_by_name(&input.name).await?.is_some() {
             return Err(DomainError::TaskAlreadyExists(input.name));
         }
@@ -63,7 +66,7 @@ impl TaskTrackingService {
     pub async fn start_task(
         &self,
         input: StartTaskCommandInput,
-    ) -> Result<TaskIntervalOutput, DomainError> {
+    ) -> Result<StartTaskOutput, DomainError> {
         if (self.task_interval_repo.find_running_interval().await?).is_some() {
             return Err(DomainError::TaskAlreadyRunning());
         }
@@ -86,7 +89,7 @@ impl TaskTrackingService {
     pub async fn stop_task(
         &self,
         _input: StopTaskCommandInput,
-    ) -> Result<TaskIntervalOutput, DomainError> {
+    ) -> Result<StopTaskOutput, DomainError> {
         let mut running_interval = self
             .task_interval_repo
             .find_running_interval()
