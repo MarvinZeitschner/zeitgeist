@@ -1,4 +1,4 @@
-use clap::{Parser, Subcommand};
+use clap::{Args, Parser, Subcommand};
 
 #[derive(Parser, Debug)]
 #[clap(author, version, about = "A sophisticated CLI time tracker", long_about = None)]
@@ -10,7 +10,13 @@ pub struct Cli {
 #[derive(Subcommand, Debug)]
 pub enum Commands {
     AddTask { name: String },
-    List {},
+    List(ListArgs),
     Start { task: String },
     End,
+}
+
+#[derive(Args, Debug)]
+pub struct ListArgs {
+    #[arg(short, long)]
+    pub task: Option<String>,
 }

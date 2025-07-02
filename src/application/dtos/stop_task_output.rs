@@ -22,7 +22,7 @@ impl From<(TaskInterval, Task)> for StopTaskOutput {
             task_name: task.name,
             start_time: interval.start_time,
             end_time: interval.end_time,
-            duration: interval.end_time.map(|t| t - interval.start_time),
+            duration: interval.duration(),
         }
     }
 }

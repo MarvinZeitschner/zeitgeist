@@ -43,7 +43,10 @@ async fn main() -> Result<(), AppError> {
         cli::app::Commands::AddTask { name } => {
             handle_task_add_command(task_tracking_service, name).await
         }
-        cli::app::Commands::List {} => handle_list_command(task_tracking_service).await,
+        cli::app::Commands::List(list_args) => match list_args.task {
+            Some(_) => todo!(),
+            None => handle_list_command(task_tracking_service).await,
+        },
         cli::app::Commands::Start { task } => {
             handle_task_start_command(task_tracking_service, task).await
         }

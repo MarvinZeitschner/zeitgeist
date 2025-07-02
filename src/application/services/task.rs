@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use chrono::Utc;
+use chrono::{Duration, Utc};
 use tracing::instrument;
 
 use crate::{
@@ -42,8 +42,23 @@ impl TaskTrackingService {
     #[instrument(level = "info", skip(self), err)]
     pub async fn get_all_tasks(&self) -> Result<Vec<ListOutput>, DomainError> {
         let tasks = self.task_repo.find_all().await?;
+        let mut list_outputs = Vec::new();
 
-        Ok(tasks.into_iter().map(Into::into).collect())
+        for task in tasks {
+            let task_id = task.id.ok_or_else(|| {
+                DomainError::Other(format!("Task with name '{}' has no ID", task.name))
+            })?;
+
+            let intervals = self.task_interval_repo.find_by_task_id(task_id).await?;
+
+            let total_duration = intervals.iter().fold(Duration::zero(), |acc, interval| {
+                acc + interval.duration().unwrap_or_else(Duration::zero)
+            });
+
+            list_outputs.push((task, total_duration).into());
+        }
+
+        Ok(list_outputs)
     }
 
     #[instrument(level = "info", skip(self), err)]
@@ -59,7 +74,7 @@ impl TaskTrackingService {
 
         let task = self.task_repo.create(&new_task).await?;
 
-        Ok(task.into())
+        Ok((task, Duration::zero()).into())
     }
 
     #[instrument(level = "info", skip(self), err)]

@@ -20,7 +20,7 @@ pub async fn handle_task_add_command(
 
     let task = service.create_task(input).await?;
 
-    println!("Task created: Id: {}, Name: {}", task.id, task.name);
+    println!("{}", format_list_as_table(&[task], "Task created"));
 
     Ok(())
 }

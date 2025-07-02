@@ -108,4 +108,15 @@ impl TaskIntervalRepository for SeaOrmTaskIntervalRepository {
             .map_err(|e| DomainError::RepositoryError(e.into()))?;
         Ok(Self::to_domain_model(res))
     }
+
+    #[instrument(level = "debug", skip(self), err)]
+    async fn find_by_task_id(&self, task_id: i32) -> Result<Vec<TaskInterval>, DomainError> {
+        let models = IntervalE::find()
+            .filter(IntervalCol::TaskId.eq(task_id))
+            .all(&*self.db)
+            .await
+            .map_err(|e| DomainError::RepositoryError(e.into()))?;
+
+        Ok(models.into_iter().map(Self::to_domain_model).collect())
+    }
 }
