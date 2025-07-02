@@ -8,7 +8,7 @@ use crate::{
         },
         services::task::TaskTrackingService,
     },
-    cli::formatter::format_tasks_list,
+    cli::formatter::format_list_as_table,
     error::AppError,
 };
 
@@ -31,9 +31,9 @@ pub async fn handle_task_start_command(
 ) -> Result<(), AppError> {
     let input = StartTaskCommandInput { task_name };
 
-    let _interval = service.start_task(input).await?;
-    // TODO: Add the formatter here
-    println!("Task started");
+    let interval = service.start_task(input).await?;
+
+    println!("{}", format_list_as_table(&[interval], "Task started"));
 
     Ok(())
 }
@@ -41,10 +41,9 @@ pub async fn handle_task_start_command(
 pub async fn handle_task_end_command(service: Arc<TaskTrackingService>) -> Result<(), AppError> {
     let input = StopTaskCommandInput {};
 
-    let _interval = service.stop_task(input).await?;
+    let interval = service.stop_task(input).await?;
 
-    // // TODO: Add the formatter here
-    println!("Task stopped");
+    println!("{}", format_list_as_table(&[interval], "Task stopped"));
 
     Ok(())
 }
@@ -52,7 +51,7 @@ pub async fn handle_task_end_command(service: Arc<TaskTrackingService>) -> Resul
 pub async fn handle_list_command(service: Arc<TaskTrackingService>) -> Result<(), AppError> {
     let tasks = service.get_all_tasks().await?;
 
-    println!("{}", format_tasks_list(&tasks));
+    println!("{}", format_list_as_table(&tasks, "No tasks found"));
 
     Ok(())
 }

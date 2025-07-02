@@ -1,14 +1,14 @@
-use crate::application::dtos::task::TaskOutput;
+use tabled::{settings::Style, Table, Tabled};
 
-use tabled::{settings::Style, Table};
-
-pub fn format_tasks_list(tasks: &[TaskOutput]) -> String {
-    if tasks.is_empty() {
-        return "No tasks found".to_string();
+pub fn format_list_as_table<T>(items: &[T], empty_message: &str) -> String
+where
+    T: Tabled,
+{
+    if items.is_empty() {
+        return empty_message.to_string();
     }
 
-    let mut table = Table::new(tasks);
-
+    let mut table = Table::new(items);
     table.with(Style::modern());
 
     format!("{}", table)

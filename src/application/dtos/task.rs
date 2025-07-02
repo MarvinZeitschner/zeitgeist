@@ -4,6 +4,7 @@ use crate::domain::models::task::Task;
 
 #[derive(Debug, Tabled)]
 pub struct TaskOutput {
+    #[tabled(skip)]
     pub id: i32,
     pub name: String,
 }

@@ -41,9 +41,7 @@ impl TaskInterval {
     }
 
     #[instrument(level = "info")]
-    pub fn total_raw_duration(&self) -> Option<Duration> {
-        let end_time = self.end_time.unwrap_or(Utc::now());
-
-        Some(end_time - self.start_time)
+    pub fn duration(&self) -> Option<Duration> {
+        self.end_time.map(|end_time| end_time - self.start_time)
     }
 }
