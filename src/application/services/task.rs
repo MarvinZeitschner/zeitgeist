@@ -1,18 +1,12 @@
 use std::sync::Arc;
 
-use chrono::{Duration, Utc};
+use chrono::Utc;
 use tracing::instrument;
 
 use crate::{
-    application::{
-        commands::task::{
-            CreateTaskCommandInput, ListTaskCommandInput, StartTaskCommandInput,
-            StopTaskCommandInput,
-        },
-        dtos::{
-            list_output::ListOutput, list_task_output::ListTaskOutput,
-            start_task_output::StartTaskOutput, stop_task_output::StopTaskOutput,
-        },
+    application::commands::task::{
+        CreateTaskCommandInput, GetAllIntervalsForTaskCommandInput, GetTaskByName,
+        StartTaskCommandInput,
     },
     domain::{
         error::DomainError,
@@ -40,73 +34,66 @@ impl TaskTrackingService {
     }
 
     #[instrument(level = "info", skip(self), err)]
-    pub async fn get_all_tasks(&self) -> Result<Vec<ListOutput>, DomainError> {
-        let tasks = self.task_repo.find_all().await?;
-        let mut list_outputs = Vec::new();
-
-        for task in tasks {
-            let task_id = task.id.ok_or_else(|| {
-                DomainError::Other(format!("Task with name '{}' has no ID", task.name))
-            })?;
-
-            let intervals = self.task_interval_repo.find_by_task_id(task_id).await?;
-
-            let total_duration = intervals.iter().fold(Duration::zero(), |acc, interval| {
-                acc + interval.duration().unwrap_or_else(Duration::zero)
-            });
-
-            list_outputs.push((task, total_duration).into());
-        }
-
-        Ok(list_outputs)
-    }
-
-    #[instrument(level = "info", skip(self), err)]
-    pub async fn get_all_intervals_for_task(
-        &self,
-        input: ListTaskCommandInput,
-    ) -> Result<Vec<ListTaskOutput>, DomainError> {
+    pub async fn get_task_by_name(&self, input: GetTaskByName) -> Result<Task, DomainError> {
         let task = self
             .task_repo
             .find_by_name(&input.task_name)
             .await?
             .ok_or(DomainError::TaskNameDoesntExists(input.task_name))?;
 
-        let intervals = self
-            .task_interval_repo
-            .find_by_task_id(task.id.unwrap())
-            .await?;
-
-        let mut list_output: Vec<ListTaskOutput> = Vec::with_capacity(intervals.capacity());
-
-        for interval in intervals {
-            list_output.push(interval.into());
-        }
-
-        Ok(list_output)
+        Ok(task)
     }
 
     #[instrument(level = "info", skip(self), err)]
-    pub async fn create_task(
+    pub async fn get_all_tasks(&self) -> Result<Vec<Task>, DomainError> {
+        let tasks = self.task_repo.find_all().await?;
+
+        Ok(tasks)
+    }
+
+    #[instrument(level = "info", skip(self), err)]
+    pub async fn get_all_intervals_for_task(
         &self,
-        input: CreateTaskCommandInput,
-    ) -> Result<ListOutput, DomainError> {
-        if self.task_repo.find_by_name(&input.name).await?.is_some() {
-            return Err(DomainError::TaskAlreadyExists(input.name));
+        input: GetAllIntervalsForTaskCommandInput,
+    ) -> Result<(Task, Vec<TaskInterval>), DomainError> {
+        let task = self
+            .task_repo
+            .find_by_id(input.task_id)
+            .await?
+            .ok_or(DomainError::TaskNotFound(input.task_id))?;
+
+        let intervals = self
+            .task_interval_repo
+            .find_by_task_id(input.task_id)
+            .await?;
+
+        Ok((task, intervals))
+    }
+
+    #[instrument(level = "info", skip(self), err)]
+    pub async fn create_task(&self, input: CreateTaskCommandInput) -> Result<Task, DomainError> {
+        if self
+            .task_repo
+            .find_by_name(&input.task_name)
+            .await?
+            .is_some()
+        {
+            return Err(DomainError::TaskAlreadyExists(input.task_name));
         }
 
-        let new_task = Task::new(input.name);
+        let new_task = Task::new(input.task_name);
 
         let task = self.task_repo.create(&new_task).await?;
 
-        Ok((task, Duration::zero()).into())
+        // Ok((task, Duration::zero()).into())
+        Ok(task)
     }
 
     #[instrument(level = "info", skip(self), err)]
     pub async fn start_task(
         &self,
         input: StartTaskCommandInput,
-    ) -> Result<StartTaskOutput, DomainError> {
+    ) -> Result<(Task, TaskInterval), DomainError> {
         if (self.task_interval_repo.find_running_interval().await?).is_some() {
             return Err(DomainError::TaskAlreadyRunning());
         }
@@ -122,14 +109,11 @@ impl TaskTrackingService {
         let new_interval = TaskInterval::new(task.id.unwrap(), Utc::now());
         let interval = self.task_interval_repo.create(&new_interval).await?;
 
-        Ok((interval, task).into())
+        Ok((task, interval))
     }
 
     #[instrument(level = "info", skip(self), err)]
-    pub async fn stop_task(
-        &self,
-        _input: StopTaskCommandInput,
-    ) -> Result<StopTaskOutput, DomainError> {
+    pub async fn stop_task(&self) -> Result<(Task, TaskInterval), DomainError> {
         let mut running_interval = self
             .task_interval_repo
             .find_running_interval()
@@ -145,6 +129,6 @@ impl TaskTrackingService {
             .await?
             .ok_or(DomainError::TaskNotFound(updated_interval.task_id))?;
 
-        Ok((updated_interval, task).into())
+        Ok((task, updated_interval))
     }
 }
