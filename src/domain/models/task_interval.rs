@@ -52,4 +52,9 @@ impl TaskInterval {
                 end_time - self.start_time
             })
     }
+
+    #[instrument(level = "info")]
+    pub fn set_comment(&mut self, comment: Option<String>) {
+        self.comment = comment;
+    }
 }

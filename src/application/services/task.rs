@@ -113,7 +113,10 @@ impl TaskTrackingService {
     }
 
     #[instrument(level = "info", skip(self), err)]
-    pub async fn stop_task(&self) -> Result<(Task, TaskInterval), DomainError> {
+    pub async fn stop_task(
+        &self,
+        comment: Option<String>,
+    ) -> Result<(Task, TaskInterval), DomainError> {
         let mut running_interval = self
             .task_interval_repo
             .find_running_interval()
@@ -121,8 +124,17 @@ impl TaskTrackingService {
             .ok_or(DomainError::TaskNotRunning())?;
 
         running_interval.stop(Utc::now())?;
+        running_interval.set_comment(comment);
 
-        let updated_interval = self.task_interval_repo.update(&running_interval).await?;
+        let updated_interval = self
+            .task_interval_repo
+            .update(&running_interval)
+            .await
+            .map_err(|e| match e {
+                DomainError::RepositoryError(_) => DomainError::CommentTooLong(),
+                _ => DomainError::Other("Unknown error in stop_task".to_string()),
+            })?;
+
         let task = self
             .task_repo
             .find_by_id(updated_interval.task_id)

@@ -50,7 +50,9 @@ async fn main() -> Result<(), AppError> {
         cli::app::Commands::Start { task } => {
             handle_task_start_command(task_tracking_service, task).await
         }
-        cli::app::Commands::End => handle_task_end_command(task_tracking_service).await,
+        cli::app::Commands::End(end_args) => {
+            handle_task_end_command(task_tracking_service, end_args.comment).await
+        }
     };
 
     if let Err(e) = result {

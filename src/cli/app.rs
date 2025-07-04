@@ -12,11 +12,17 @@ pub enum Commands {
     AddTask { name: String },
     List(ListArgs),
     Start { task: String },
-    End,
+    End(EndArgs),
 }
 
 #[derive(Args, Debug)]
 pub struct ListArgs {
     #[arg(short, long)]
     pub task: Option<String>,
+}
+
+#[derive(Args, Debug)]
+pub struct EndArgs {
+    #[arg(short, long)]
+    pub comment: Option<String>,
 }

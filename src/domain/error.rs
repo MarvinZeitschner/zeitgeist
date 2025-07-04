@@ -22,6 +22,9 @@ pub enum DomainError {
     #[error("Interval with id '{0}' not found")]
     TaskIntervalNotFound(i32),
 
+    #[error("Comments can be a maximum of 127 characters")]
+    CommentTooLong(),
+
     // --- Infrastructure/Repository Bridge Error ---
     #[error("Repository error: {0}")]
     RepositoryError(#[from] Box<dyn std::error::Error + Send + Sync>),
