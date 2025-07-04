@@ -86,7 +86,7 @@ pub async fn handle_list_command(service: Arc<TaskTrackingService>) -> Result<()
         let (_, intervals) = service.get_all_intervals_for_task(input).await?;
 
         let total_duration = intervals.iter().fold(Duration::zero(), |acc, interval| {
-            acc + interval.duration().unwrap_or_else(Duration::zero)
+            acc + interval.duration_with_default()
         });
 
         let output = ListOutput {
