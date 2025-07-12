@@ -37,3 +37,4 @@ chrono = "0.4.41"
 # Error Handling
 thiserror = "2.0.12"
 anyhow = "1.0.98"
+terminal_size = "0.4.2"
