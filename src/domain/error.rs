@@ -25,6 +25,10 @@ pub enum DomainError {
     #[error("Comments can be a maximum of 127 characters")]
     CommentTooLong(),
 
+    // --- Interval-related errors ---
+    #[error("Task is alredy suspended")]
+    TaskAlreadySuspended(),
+
     // --- Infrastructure/Repository Bridge Error ---
     #[error("Repository error: {0}")]
     RepositoryError(#[from] Box<dyn std::error::Error + Send + Sync>),

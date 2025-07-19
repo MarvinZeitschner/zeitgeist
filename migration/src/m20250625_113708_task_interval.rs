@@ -1,7 +1,5 @@
 use sea_orm_migration::prelude::*;
 
-use crate::m20250620_070418_task::Task;
-
 #[derive(DeriveMigrationName)]
 pub struct Migration;
 
@@ -63,4 +61,10 @@ enum TaskInterval {
     StartTime,
     EndTime,
     Comment,
+}
+
+#[derive(DeriveIden)]
+enum Task {
+    Table,
+    Id,
 }

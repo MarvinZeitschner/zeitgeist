@@ -39,7 +39,7 @@ impl SeaOrmTaskIntervalRepository {
 
     fn from_domain_model(domain: &TaskInterval) -> IntervalAM {
         IntervalAM {
-            id: domain.id.map(Set).unwrap_or(sea_orm::NotSet),
+            id: domain.id.map(Set).unwrap_or(NotSet),
             task_id: Set(domain.task_id),
             start_time: Set(domain.start_time),
             end_time: Set(domain.end_time),

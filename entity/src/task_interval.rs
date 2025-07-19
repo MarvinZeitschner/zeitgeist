@@ -15,6 +15,8 @@ pub struct Model {
 
 #[derive(Copy, Clone, Debug, EnumIter, DeriveRelation)]
 pub enum Relation {
+    #[sea_orm(has_many = "super::interval_suspension::Entity")]
+    IntervalSuspension,
     #[sea_orm(
         belongs_to = "super::task::Entity",
         from = "Column::TaskId",
@@ -23,6 +25,12 @@ pub enum Relation {
         on_delete = "Cascade"
     )]
     Task,
+}
+
+impl Related<super::interval_suspension::Entity> for Entity {
+    fn to() -> RelationDef {
+        Relation::IntervalSuspension.def()
+    }
 }
 
 impl Related<super::task::Entity> for Entity {
