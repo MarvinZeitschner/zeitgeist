@@ -22,9 +22,6 @@ pub enum DomainError {
     #[error("Interval with id '{0}' not found")]
     TaskIntervalNotFound(i32),
 
-    #[error("Comments can be a maximum of 127 characters")]
-    CommentTooLong(),
-
     // --- Interval-related errors ---
     #[error("Task is alredy suspended")]
     TaskAlreadySuspended(),

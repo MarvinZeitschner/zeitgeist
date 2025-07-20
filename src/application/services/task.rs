@@ -133,14 +133,7 @@ impl TaskTrackingService {
         running_interval.stop(Utc::now())?;
         running_interval.set_comment(comment);
 
-        let updated_interval = self
-            .task_interval_repo
-            .update(&running_interval)
-            .await
-            .map_err(|e| match e {
-                DomainError::RepositoryError(_) => DomainError::CommentTooLong(),
-                _ => DomainError::Other("Unknown error in stop_task".to_string()),
-            })?;
+        let updated_interval = self.task_interval_repo.update(&running_interval).await?;
 
         let task = self
             .task_repo
