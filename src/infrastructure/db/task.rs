@@ -1,25 +1,41 @@
 use std::sync::Arc;
 
 use async_trait::async_trait;
+use chrono::Duration;
 use entity::{
     task::{Column as TaskCol, Entity as TaskE, Model as TaskM},
-    task_interval::{Column as IntervalCol, Entity as IntervalE},
+    task_interval::Entity as IntervalE,
 };
 use sea_orm::{
-    entity::prelude::*, sea_query::Expr, ActiveModelTrait, ColumnTrait, DatabaseConnection,
-    EntityTrait, IntoActiveModel, QueryFilter, QuerySelect,
+    entity::prelude::*,
+    sea_query::Expr,
+    ActiveModelTrait,
+    ColumnTrait,
+    DatabaseConnection,
+    EntityTrait,
+    FromQueryResult,
+    IntoActiveModel,
+    QueryFilter,
+    QuerySelect,
 };
 
 use tracing::instrument;
 
-use crate::{
-    application::dtos::task_with_duration::TaskWithDuration,
-    domain::{
-        error::DomainError,
-        models::task::{NewTask, Task},
-        repositories::task::TaskRepository,
+use crate::domain::{
+    error::DomainError,
+    models::{
+        task::{NewTask, Task},
+        task_report::TaskReport,
     },
+    repositories::task::TaskRepository,
 };
+
+#[derive(Debug, FromQueryResult)]
+struct TaskWithDuration {
+    id: i32,
+    name: String,
+    total_duration: i64,
+}
 
 #[derive(Debug)]
 pub struct SeaOrmTaskRepository {
@@ -74,7 +90,7 @@ impl TaskRepository for SeaOrmTaskRepository {
     }
 
     #[instrument(level = "debug", skip(self), err)]
-    async fn find_all_with_duration(&self) -> Result<Vec<TaskWithDuration>, DomainError> {
+    async fn find_all_with_duration(&self) -> Result<Vec<TaskReport>, DomainError> {
         let models = TaskE::find()
             .left_join(IntervalE)
             .select_only()
@@ -97,7 +113,16 @@ impl TaskRepository for SeaOrmTaskRepository {
             .await
             .map_err(|e| DomainError::RepositoryError(e.into()))?;
 
-        Ok(models)
+        let reports = models
+            .into_iter()
+            .map(|m| TaskReport {
+                id: m.id,
+                name: m.name,
+                total_duration: Duration::seconds(m.total_duration),
+            })
+            .collect();
+
+        Ok(reports)
     }
 
     #[instrument(level = "debug", skip(self), err)]
@@ -114,3 +139,4 @@ impl TaskRepository for SeaOrmTaskRepository {
         Ok(Self::to_domain_model(res))
     }
 }
+

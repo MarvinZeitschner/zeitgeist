@@ -58,14 +58,14 @@ impl IntervalSuspensionRepository for SeaOrmIntervalSuspensionRepository {
     }
 
     #[instrument(level = "debug", skip(self), err)]
-    async fn find_by_id(&self, id: i32) -> Result<Option<IntervalSuspension>, DomainError> {
+    async fn find_by_id(&self, _id: i32) -> Result<Option<IntervalSuspension>, DomainError> {
         todo!()
     }
 
     #[instrument(level = "debug", skip(self), err)]
     async fn find_by_interval_id(
         &self,
-        task_id: i32,
+        _task_id: i32,
     ) -> Result<Vec<IntervalSuspension>, DomainError> {
         todo!()
     }

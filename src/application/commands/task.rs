@@ -1,24 +1,19 @@
 #[derive(Debug)]
-pub struct GetTaskByName {
+pub struct GetTaskByNameCommand {
     pub task_name: String,
 }
 
 #[derive(Debug)]
-pub struct CreateTaskCommandInput {
+pub struct CreateTaskCommand {
     pub task_name: String,
 }
 
 #[derive(Debug)]
-pub struct StartTaskCommandInput {
+pub struct StartTaskCommand {
     pub task_name: String,
 }
 
 #[derive(Debug)]
-pub struct GetAllIntervalsForTaskByName {
-    pub task_name: String,
-}
-
-#[derive(Debug)]
-pub struct GetAllIntervalsForTaskCommandInput {
+pub struct GetAllIntervalsForTaskCommand {
     pub task_id: i32,
 }

@@ -1,4 +1,3 @@
-use crate::application::dtos::task_with_duration::TaskWithDuration;
 use std::sync::Arc;
 
 use chrono::Utc;
@@ -6,14 +5,14 @@ use tracing::instrument;
 
 use crate::{
     application::commands::task::{
-        CreateTaskCommandInput, GetAllIntervalsForTaskCommandInput, GetTaskByName,
-        StartTaskCommandInput,
+        CreateTaskCommand, GetAllIntervalsForTaskCommand, GetTaskByNameCommand, StartTaskCommand,
     },
     domain::{
         error::DomainError,
         models::{
             task::{NewTask, Task},
             task_interval::{NewTaskInterval, TaskInterval},
+            task_report::TaskReport,
         },
         repositories::{task::TaskRepository, task_interval::TaskIntervalRepository},
     },
@@ -38,7 +37,7 @@ impl TaskTrackingService {
     }
 
     #[instrument(level = "info", skip(self), err)]
-    pub async fn get_task_by_name(&self, input: GetTaskByName) -> Result<Task, DomainError> {
+    pub async fn get_task_by_name(&self, input: GetTaskByNameCommand) -> Result<Task, DomainError> {
         let task = self
             .task_repo
             .find_by_name(&input.task_name)
@@ -58,7 +57,7 @@ impl TaskTrackingService {
     #[instrument(level = "info", skip(self), err)]
     pub async fn get_all_intervals_for_task(
         &self,
-        input: GetAllIntervalsForTaskCommandInput,
+        input: GetAllIntervalsForTaskCommand,
     ) -> Result<(Task, Vec<TaskInterval>), DomainError> {
         let task = self
             .task_repo
@@ -75,7 +74,7 @@ impl TaskTrackingService {
     }
 
     #[instrument(level = "info", skip(self), err)]
-    pub async fn create_task(&self, input: CreateTaskCommandInput) -> Result<Task, DomainError> {
+    pub async fn create_task(&self, input: CreateTaskCommand) -> Result<Task, DomainError> {
         if self
             .task_repo
             .find_by_name(&input.task_name)
@@ -95,7 +94,7 @@ impl TaskTrackingService {
     #[instrument(level = "info", skip(self), err)]
     pub async fn start_task(
         &self,
-        input: StartTaskCommandInput,
+        input: StartTaskCommand,
     ) -> Result<(Task, TaskInterval), DomainError> {
         if (self.task_interval_repo.find_running_interval().await?).is_some() {
             return Err(DomainError::TaskAlreadyRunning());
@@ -116,9 +115,7 @@ impl TaskTrackingService {
     }
 
     #[instrument(level = "info", skip(self), err)]
-    pub async fn get_all_tasks_with_duration(
-        &self,
-    ) -> Result<Vec<TaskWithDuration>, DomainError> {
+    pub async fn get_all_tasks_with_duration(&self) -> Result<Vec<TaskReport>, DomainError> {
         self.task_repo.find_all_with_duration().await
     }
 

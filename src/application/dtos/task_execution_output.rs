@@ -5,7 +5,7 @@ use crate::util::date::{format_duration_opt, format_local, format_local_opt};
 
 #[derive(Debug, Clone, Tabled)]
 #[tabled(display(Option, "tabled::derive::display::option", ""))]
-pub struct StopTaskOutput {
+pub struct TaskExecutionOutput {
     #[tabled(rename = "Task")]
     pub task_name: String,
     #[tabled(rename = "Start Time", display = "format_local")]

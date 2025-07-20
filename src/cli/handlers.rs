@@ -5,13 +5,10 @@ use chrono::Duration;
 use crate::{
     application::{
         commands::task::{
-            CreateTaskCommandInput, GetAllIntervalsForTaskCommandInput, GetTaskByName,
-            StartTaskCommandInput,
+            CreateTaskCommand, GetAllIntervalsForTaskCommand, GetTaskByNameCommand,
+            StartTaskCommand,
         },
-        dtos::{
-            list_output::ListOutput, list_task_output::ListTaskOutput,
-            start_task_output::StartTaskOutput, stop_task_output::StopTaskOutput,
-        },
+        dtos::{list_output::ListOutput, list_task_output::ListTaskOutput, task_execution_output::TaskExecutionOutput,},
         services::task::TaskTrackingService,
     },
     cli::formatter::format_list_as_table,
@@ -22,7 +19,7 @@ pub async fn handle_task_add_command(
     service: Arc<TaskTrackingService>,
     task_name: String,
 ) -> Result<(), AppError> {
-    let input = CreateTaskCommandInput { task_name };
+    let input = CreateTaskCommand { task_name };
 
     let task = service.create_task(input).await?;
 
@@ -41,13 +38,16 @@ pub async fn handle_task_start_command(
     service: Arc<TaskTrackingService>,
     task_name: String,
 ) -> Result<(), AppError> {
-    let input = StartTaskCommandInput { task_name };
+    let input = StartTaskCommand { task_name };
 
     let (task, interval) = service.start_task(input).await?;
 
-    let output = StartTaskOutput {
+    let output = TaskExecutionOutput {
         task_name: task.name,
         start_time: interval.start_time,
+        end_time: None,
+        duration: None,
+        comment: None,
     };
 
     println!("{}", format_list_as_table(&[output], "Task started"));
@@ -61,7 +61,7 @@ pub async fn handle_task_end_command(
 ) -> Result<(), AppError> {
     let (task, interval) = service.stop_task(comment).await?;
 
-    let output = StopTaskOutput {
+    let output = TaskExecutionOutput {
         task_name: task.name,
         start_time: interval.start_time,
         end_time: interval.end_time,
@@ -83,7 +83,7 @@ pub async fn handle_list_command(service: Arc<TaskTrackingService>) -> Result<()
         let output = ListOutput {
             id: task.id,
             name: task.name,
-            total_duration: Duration::seconds(task.total_duration),
+            total_duration: task.total_duration,
         };
 
         list_outputs.push(output);
@@ -98,11 +98,11 @@ pub async fn handle_list_task_command(
     service: Arc<TaskTrackingService>,
     task_name: String,
 ) -> Result<(), AppError> {
-    let input = GetTaskByName { task_name };
+    let input = GetTaskByNameCommand { task_name };
 
     let task = service.get_task_by_name(input).await?;
 
-    let input = GetAllIntervalsForTaskCommandInput { task_id: task.id };
+    let input = GetAllIntervalsForTaskCommand { task_id: task.id };
 
     let (_, intervals) = service.get_all_intervals_for_task(input).await?;
 
