@@ -12,7 +12,7 @@ use zeitgeist::cli::handlers::{
 use zeitgeist::error::AppError;
 use zeitgeist::infrastructure::db::task::SeaOrmTaskRepository;
 use zeitgeist::infrastructure::db::task_interval::SeaOrmTaskIntervalRepository;
-use zeitgeist::util::database::connect_db;
+use zeitgeist::infrastructure::db::connection::connect_db;
 use zeitgeist::{cli, util};
 
 #[tokio::main]

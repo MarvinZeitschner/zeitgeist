@@ -1,12 +1,15 @@
 use async_trait::async_trait;
 
-use crate::domain::{error::DomainError, models::task_interval::TaskInterval};
+use crate::domain::{
+    error::DomainError,
+    models::task_interval::{NewTaskInterval, TaskInterval},
+};
 
 use std::fmt::Debug;
 
 #[async_trait]
 pub trait TaskIntervalRepository: Send + Sync + Debug {
-    async fn create(&self, interval: &TaskInterval) -> Result<TaskInterval, DomainError>;
+    async fn create(&self, interval: NewTaskInterval) -> Result<TaskInterval, DomainError>;
     async fn update(&self, interval: &TaskInterval) -> Result<TaskInterval, DomainError>;
 
     async fn find_by_id(&self, id: i32) -> Result<Option<TaskInterval>, DomainError>;

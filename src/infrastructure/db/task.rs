@@ -1,15 +1,25 @@
 use std::sync::Arc;
 
 use async_trait::async_trait;
-use entity::task::{ActiveModel as TaskAM, Column as TaskCol, Entity as TaskE, Model as TaskM};
-use sea_orm::{
-    ActiveModelTrait,
-    ActiveValue::{NotSet, Set},
-    ColumnTrait, DatabaseConnection, EntityTrait, QueryFilter,
+use entity::{
+    task::{Column as TaskCol, Entity as TaskE, Model as TaskM},
+    task_interval::{Column as IntervalCol, Entity as IntervalE},
 };
+use sea_orm::{
+    entity::prelude::*, sea_query::Expr, ActiveModelTrait, ColumnTrait, DatabaseConnection,
+    EntityTrait, IntoActiveModel, QueryFilter, QuerySelect,
+};
+
 use tracing::instrument;
 
-use crate::domain::{error::DomainError, models::task::Task, repositories::task::TaskRepository};
+use crate::{
+    application::dtos::task_with_duration::TaskWithDuration,
+    domain::{
+        error::DomainError,
+        models::task::{NewTask, Task},
+        repositories::task::TaskRepository,
+    },
+};
 
 #[derive(Debug)]
 pub struct SeaOrmTaskRepository {
@@ -24,15 +34,8 @@ impl SeaOrmTaskRepository {
 
     fn to_domain_model(model: TaskM) -> Task {
         Task {
-            id: Some(model.id),
+            id: model.id,
             name: model.name,
-        }
-    }
-
-    fn from_domain_model(domain: &Task) -> TaskAM {
-        TaskAM {
-            id: domain.id.map(Set).unwrap_or(NotSet),
-            name: Set(domain.name.clone()),
         }
     }
 }
@@ -71,11 +74,37 @@ impl TaskRepository for SeaOrmTaskRepository {
     }
 
     #[instrument(level = "debug", skip(self), err)]
-    async fn create(&self, task: &Task) -> Result<Task, DomainError> {
-        let active_model = TaskAM {
-            id: NotSet,
-            name: Set(task.name.clone()),
-        };
+    async fn find_all_with_duration(&self) -> Result<Vec<TaskWithDuration>, DomainError> {
+        let models = TaskE::find()
+            .left_join(IntervalE)
+            .select_only()
+            .column(TaskCol::Id)
+            .column(TaskCol::Name)
+            .column_as(
+                Expr::cust(
+                    format!(
+                        "CAST(SUM((JULIANDAY(COALESCE({}.end_time, CURRENT_TIMESTAMP)) - JULIANDAY({}.start_time)) * 86400) AS INTEGER)",
+                        IntervalE.table_name(),
+                        IntervalE.table_name()
+                    )
+                ),
+                "total_duration",
+            )
+            .group_by(TaskCol::Id)
+            .group_by(TaskCol::Name)
+            .into_model::<TaskWithDuration>()
+            .all(&*self.db)
+            .await
+            .map_err(|e| DomainError::RepositoryError(e.into()))?;
+
+        Ok(models)
+    }
+
+    #[instrument(level = "debug", skip(self), err)]
+    async fn create(&self, task: NewTask) -> Result<Task, DomainError> {
+        if self.find_by_name(&task.name).await?.is_some() {};
+
+        let active_model = task.into_active_model();
 
         let res = active_model
             .insert(&*self.db)

@@ -15,7 +15,6 @@ use crate::{
         services::task::TaskTrackingService,
     },
     cli::formatter::format_list_as_table,
-    domain::error::DomainError,
     error::AppError,
 };
 
@@ -28,7 +27,7 @@ pub async fn handle_task_add_command(
     let task = service.create_task(input).await?;
 
     let output = ListOutput {
-        id: task.id.unwrap(),
+        id: task.id,
         name: task.name,
         total_duration: Duration::zero(),
     };
@@ -76,27 +75,15 @@ pub async fn handle_task_end_command(
 }
 
 pub async fn handle_list_command(service: Arc<TaskTrackingService>) -> Result<(), AppError> {
-    let tasks = service.get_all_tasks().await?;
+    let tasks = service.get_all_tasks_with_duration().await?;
 
     let mut list_outputs: Vec<ListOutput> = Vec::new();
 
     for task in tasks {
-        let task_id = task.id.ok_or_else(|| {
-            DomainError::Other(format!("Task with name '{}' has no ID", task.name))
-        })?;
-
-        let input = GetAllIntervalsForTaskCommandInput { task_id };
-
-        let (_, intervals) = service.get_all_intervals_for_task(input).await?;
-
-        let total_duration = intervals.iter().fold(Duration::zero(), |acc, interval| {
-            acc + interval.duration_with_default()
-        });
-
         let output = ListOutput {
-            id: task.id.unwrap(),
+            id: task.id,
             name: task.name,
-            total_duration,
+            total_duration: Duration::seconds(task.total_duration),
         };
 
         list_outputs.push(output);
@@ -115,9 +102,7 @@ pub async fn handle_list_task_command(
 
     let task = service.get_task_by_name(input).await?;
 
-    let input = GetAllIntervalsForTaskCommandInput {
-        task_id: task.id.unwrap(),
-    };
+    let input = GetAllIntervalsForTaskCommandInput { task_id: task.id };
 
     let (_, intervals) = service.get_all_intervals_for_task(input).await?;
 

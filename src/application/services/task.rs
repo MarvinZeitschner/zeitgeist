@@ -1,3 +1,4 @@
+use crate::application::dtos::task_with_duration::TaskWithDuration;
 use std::sync::Arc;
 
 use chrono::Utc;
@@ -10,7 +11,10 @@ use crate::{
     },
     domain::{
         error::DomainError,
-        models::{task::Task, task_interval::TaskInterval},
+        models::{
+            task::{NewTask, Task},
+            task_interval::{NewTaskInterval, TaskInterval},
+        },
         repositories::{task::TaskRepository, task_interval::TaskIntervalRepository},
     },
 };
@@ -81,11 +85,10 @@ impl TaskTrackingService {
             return Err(DomainError::TaskAlreadyExists(input.task_name));
         }
 
-        let new_task = Task::new(input.task_name);
+        let new_task = NewTask::new(input.task_name);
 
-        let task = self.task_repo.create(&new_task).await?;
+        let task = self.task_repo.create(new_task).await?;
 
-        // Ok((task, Duration::zero()).into())
         Ok(task)
     }
 
@@ -101,15 +104,22 @@ impl TaskTrackingService {
         let task = match self.task_repo.find_by_name(&input.task_name).await? {
             Some(t) => t,
             None => {
-                let new_task = Task::new(input.task_name.clone());
-                self.task_repo.create(&new_task).await?
+                let new_task = NewTask::new(input.task_name.clone());
+                self.task_repo.create(new_task).await?
             }
         };
 
-        let new_interval = TaskInterval::new(task.id.unwrap(), Utc::now());
-        let interval = self.task_interval_repo.create(&new_interval).await?;
+        let new_interval = NewTaskInterval::new(task.id, Utc::now());
+        let interval = self.task_interval_repo.create(new_interval).await?;
 
         Ok((task, interval))
+    }
+
+    #[instrument(level = "info", skip(self), err)]
+    pub async fn get_all_tasks_with_duration(
+        &self,
+    ) -> Result<Vec<TaskWithDuration>, DomainError> {
+        self.task_repo.find_all_with_duration().await
     }
 
     #[instrument(level = "info", skip(self), err)]
