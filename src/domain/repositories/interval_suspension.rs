@@ -18,10 +18,5 @@ pub trait IntervalSuspensionRepository: Send + Sync + Debug {
         interval: &IntervalSuspension,
     ) -> Result<IntervalSuspension, DomainError>;
 
-    async fn find_by_id(&self, id: i32) -> Result<Option<IntervalSuspension>, DomainError>;
-    async fn find_by_interval_id(
-        &self,
-        task_id: i32,
-    ) -> Result<Vec<IntervalSuspension>, DomainError>;
     async fn find_running_suspension(&self) -> Result<Option<IntervalSuspension>, DomainError>;
 }

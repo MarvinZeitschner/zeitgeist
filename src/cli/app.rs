@@ -14,6 +14,7 @@ pub enum Commands {
     Start { task: String },
     End(EndArgs),
     Suspend,
+    Resume,
 }
 
 #[derive(Args, Debug)]

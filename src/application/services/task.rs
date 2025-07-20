@@ -5,13 +5,13 @@ use tracing::instrument;
 
 use crate::{
     application::commands::task::{
-        CreateTaskCommand, GetAllIntervalsForTaskCommand, GetTaskByNameCommand, StartTaskCommand,
-        SuspendTaskCommand,
+        CreateTaskCommand, GetAllIntervalsForTaskCommand, GetTaskByNameCommand, ResumeTaskCommand,
+        StartTaskCommand, SuspendTaskCommand,
     },
     domain::{
         error::DomainError,
         models::{
-            interval_suspension::NewIntervalSuspension,
+            interval_suspension::{IntervalSuspension, NewIntervalSuspension},
             task::{NewTask, Task},
             task_interval::{NewTaskInterval, TaskInterval},
             task_report::TaskReport,
@@ -146,17 +146,51 @@ impl TaskTrackingService {
     }
 
     #[instrument(level = "info", skip(self), err)]
-    pub async fn suspend_task(&self, input: SuspendTaskCommand) -> Result<(), DomainError> {
+    pub async fn suspend_task(
+        &self,
+        input: SuspendTaskCommand,
+    ) -> Result<IntervalSuspension, DomainError> {
+        if self
+            .interval_suspension_repo
+            .find_running_suspension()
+            .await?
+            .is_some()
+        {
+            return Err(DomainError::TaskAlreadySuspended());
+        };
+
         let running_interval = self
             .task_interval_repo
             .find_running_interval()
             .await?
             .ok_or(DomainError::TaskNotRunning())?;
 
-        self.interval_suspension_repo
+        let suspension = self
+            .interval_suspension_repo
             .create(NewIntervalSuspension::new(running_interval.id))
             .await?;
 
-        Ok(())
+        Ok(suspension)
+    }
+
+    #[instrument(level = "info", skip(self), err)]
+    pub async fn resume_task(
+        &self,
+        input: ResumeTaskCommand,
+    ) -> Result<IntervalSuspension, DomainError> {
+        let mut running_suspension = self
+            .interval_suspension_repo
+            .find_running_suspension()
+            .await?
+            .ok_or(DomainError::TaskNotRunning())?;
+
+        running_suspension.stop()?;
+
+        let suspension = self
+            .interval_suspension_repo
+            .update(&running_suspension)
+            .await?;
+
+        Ok(suspension)
     }
 }

@@ -20,3 +20,6 @@ pub struct GetAllIntervalsForTaskCommand {
 
 #[derive(Debug)]
 pub struct SuspendTaskCommand {}
+
+#[derive(Debug)]
+pub struct ResumeTaskCommand {}

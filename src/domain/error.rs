@@ -22,9 +22,15 @@ pub enum DomainError {
     #[error("Interval with id '{0}' not found")]
     TaskIntervalNotFound(i32),
 
-    // --- Interval-related errors ---
+    // --- Suspension-related errors ---
+    #[error("Task suspension not found")]
+    SuspensionNotFound(),
+
     #[error("Task is already suspended")]
     TaskAlreadySuspended(),
+
+    #[error("Task is not suspended")]
+    TaskNotSuspended(),
 
     // --- Infrastructure/Repository Bridge Error ---
     #[error("Repository error: {0}")]

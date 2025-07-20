@@ -6,7 +6,7 @@ use crate::{
     application::{
         commands::task::{
             CreateTaskCommand, GetAllIntervalsForTaskCommand, GetTaskByNameCommand,
-            StartTaskCommand, SuspendTaskCommand,
+            ResumeTaskCommand, StartTaskCommand, SuspendTaskCommand,
         },
         dtos::{
             list_output::ListOutput, list_task_output::ListTaskOutput,
@@ -131,6 +131,14 @@ pub async fn handle_suspend_command(service: Arc<TaskTrackingService>) -> Result
     let input = SuspendTaskCommand {};
 
     service.suspend_task(input).await?;
+
+    Ok(())
+}
+
+pub async fn handle_resume_command(service: Arc<TaskTrackingService>) -> Result<(), AppError> {
+    let input = ResumeTaskCommand {};
+
+    service.resume_task(input).await?;
 
     Ok(())
 }

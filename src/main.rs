@@ -6,8 +6,8 @@ use sea_orm::DatabaseConnection;
 use zeitgeist::application::services::task::TaskTrackingService;
 use zeitgeist::cli::app::Cli;
 use zeitgeist::cli::handlers::{
-    handle_list_command, handle_list_task_command, handle_suspend_command, handle_task_add_command,
-    handle_task_end_command, handle_task_start_command,
+    handle_list_command, handle_list_task_command, handle_resume_command, handle_suspend_command,
+    handle_task_add_command, handle_task_end_command, handle_task_start_command,
 };
 use zeitgeist::error::AppError;
 use zeitgeist::infrastructure::db::connection::connect_db;
@@ -51,6 +51,7 @@ async fn main() -> Result<(), AppError> {
             handle_task_end_command(task_tracking_service, end_args.comment).await
         }
         cli::app::Commands::Suspend => handle_suspend_command(task_tracking_service).await,
+        cli::app::Commands::Resume => handle_resume_command(task_tracking_service).await,
     };
 
     if let Err(e) = result {

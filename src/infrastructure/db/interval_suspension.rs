@@ -1,9 +1,15 @@
 use std::sync::Arc;
 
 use async_trait::async_trait;
-use sea_orm::{ActiveModelTrait, DatabaseConnection, IntoActiveModel};
+use sea_orm::{
+    ActiveModelTrait, ActiveValue::Set, ColumnTrait, DatabaseConnection, EntityTrait,
+    IntoActiveModel, QueryFilter,
+};
 
-use entity::interval_suspension::Model as IntervalSuspensionM;
+use entity::interval_suspension::{
+    ActiveModel as IntervalSuspensionAM, Column as IntervalSuspensionCol,
+    Entity as IntervalSuspensionE, Model as IntervalSuspensionM,
+};
 use tracing::instrument;
 
 use crate::domain::{
@@ -54,24 +60,32 @@ impl IntervalSuspensionRepository for SeaOrmIntervalSuspensionRepository {
         &self,
         interval: &IntervalSuspension,
     ) -> Result<IntervalSuspension, DomainError> {
-        todo!()
-    }
+        let suspension_m = IntervalSuspensionE::find_by_id(interval.id)
+            .one(&*self.db)
+            .await
+            .map_err(|e| DomainError::RepositoryError(e.into()))?
+            .ok_or(DomainError::SuspensionNotFound())?;
 
-    #[instrument(level = "debug", skip(self), err)]
-    async fn find_by_id(&self, _id: i32) -> Result<Option<IntervalSuspension>, DomainError> {
-        todo!()
-    }
+        let mut suspension_am: IntervalSuspensionAM = suspension_m.into();
 
-    #[instrument(level = "debug", skip(self), err)]
-    async fn find_by_interval_id(
-        &self,
-        _task_id: i32,
-    ) -> Result<Vec<IntervalSuspension>, DomainError> {
-        todo!()
+        suspension_am.end_time = Set(interval.end_time);
+
+        let suspension = suspension_am
+            .update(&*self.db)
+            .await
+            .map_err(|e| DomainError::RepositoryError(e.into()))?;
+
+        Ok(Self::to_domain_model(suspension))
     }
 
     #[instrument(level = "debug", skip(self), err)]
     async fn find_running_suspension(&self) -> Result<Option<IntervalSuspension>, DomainError> {
-        todo!()
+        let running_suspension = IntervalSuspensionE::find()
+            .filter(IntervalSuspensionCol::EndTime.is_null())
+            .one(&*self.db)
+            .await
+            .map_err(|e| DomainError::RepositoryError(e.into()))?;
+
+        Ok(running_suspension.map(Self::to_domain_model))
     }
 }
