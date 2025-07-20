@@ -22,7 +22,7 @@ impl SeaOrmIntervalSuspensionRepository {
         Self { db }
     }
 
-    pub fn to_domain_model(model: IntervalSuspensionM) -> IntervalSuspension {
+    fn to_domain_model(model: IntervalSuspensionM) -> IntervalSuspension {
         IntervalSuspension {
             id: model.id,
             interval_id: model.interval_id,

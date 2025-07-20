@@ -28,7 +28,7 @@ impl NewTaskInterval {
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct TaskInterval {
-    pub id: Option<i32>,
+    pub id: i32,
     pub task_id: i32,
     pub start_time: DateTime<Utc>,
     pub end_time: Option<DateTime<Utc>>,

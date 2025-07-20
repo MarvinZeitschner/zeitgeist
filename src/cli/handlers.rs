@@ -6,9 +6,12 @@ use crate::{
     application::{
         commands::task::{
             CreateTaskCommand, GetAllIntervalsForTaskCommand, GetTaskByNameCommand,
-            StartTaskCommand,
+            StartTaskCommand, SuspendTaskCommand,
         },
-        dtos::{list_output::ListOutput, list_task_output::ListTaskOutput, task_execution_output::TaskExecutionOutput,},
+        dtos::{
+            list_output::ListOutput, list_task_output::ListTaskOutput,
+            task_execution_output::TaskExecutionOutput,
+        },
         services::task::TaskTrackingService,
     },
     cli::formatter::format_list_as_table,
@@ -120,6 +123,14 @@ pub async fn handle_list_task_command(
     }
 
     println!("{}", format_list_as_table(&outputs, "No Intervals found"));
+
+    Ok(())
+}
+
+pub async fn handle_suspend_command(service: Arc<TaskTrackingService>) -> Result<(), AppError> {
+    let input = SuspendTaskCommand {};
+
+    service.suspend_task(input).await?;
 
     Ok(())
 }

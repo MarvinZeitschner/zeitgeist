@@ -6,15 +6,20 @@ use tracing::instrument;
 use crate::{
     application::commands::task::{
         CreateTaskCommand, GetAllIntervalsForTaskCommand, GetTaskByNameCommand, StartTaskCommand,
+        SuspendTaskCommand,
     },
     domain::{
         error::DomainError,
         models::{
+            interval_suspension::NewIntervalSuspension,
             task::{NewTask, Task},
             task_interval::{NewTaskInterval, TaskInterval},
             task_report::TaskReport,
         },
-        repositories::{task::TaskRepository, task_interval::TaskIntervalRepository},
+        repositories::{
+            interval_suspension::IntervalSuspensionRepository, task::TaskRepository,
+            task_interval::TaskIntervalRepository,
+        },
     },
 };
 
@@ -22,6 +27,7 @@ use crate::{
 pub struct TaskTrackingService {
     task_repo: Arc<dyn TaskRepository>,
     task_interval_repo: Arc<dyn TaskIntervalRepository>,
+    interval_suspension_repo: Arc<dyn IntervalSuspensionRepository>,
 }
 
 impl TaskTrackingService {
@@ -29,10 +35,12 @@ impl TaskTrackingService {
     pub fn new(
         task_repo: Arc<dyn TaskRepository>,
         task_interval_repo: Arc<dyn TaskIntervalRepository>,
+        interval_suspension_repo: Arc<dyn IntervalSuspensionRepository>,
     ) -> Self {
         Self {
             task_repo,
             task_interval_repo,
+            interval_suspension_repo,
         }
     }
 
@@ -46,8 +54,6 @@ impl TaskTrackingService {
 
         Ok(task)
     }
-
-    
 
     #[instrument(level = "info", skip(self), err)]
     pub async fn get_all_intervals_for_task(
@@ -137,5 +143,20 @@ impl TaskTrackingService {
             .ok_or(DomainError::TaskNotFound(updated_interval.task_id))?;
 
         Ok((task, updated_interval))
+    }
+
+    #[instrument(level = "info", skip(self), err)]
+    pub async fn suspend_task(&self, input: SuspendTaskCommand) -> Result<(), DomainError> {
+        let running_interval = self
+            .task_interval_repo
+            .find_running_interval()
+            .await?
+            .ok_or(DomainError::TaskNotRunning())?;
+
+        self.interval_suspension_repo
+            .create(NewIntervalSuspension::new(running_interval.id))
+            .await?;
+
+        Ok(())
     }
 }

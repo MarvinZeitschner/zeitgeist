@@ -29,7 +29,7 @@ impl SeaOrmTaskIntervalRepository {
 
     fn to_domain_model(model: IntervalM) -> TaskInterval {
         TaskInterval {
-            id: Some(model.id),
+            id: model.id,
             task_id: model.task_id,
             start_time: model.start_time,
             end_time: model.end_time,
@@ -75,9 +75,7 @@ impl TaskIntervalRepository for SeaOrmTaskIntervalRepository {
 
     #[instrument(level = "debug", skip(self), err)]
     async fn update(&self, interval: &TaskInterval) -> Result<TaskInterval, DomainError> {
-        let id = interval.id.ok_or(DomainError::Other(
-            "TaskInterval ID required for update".to_string(),
-        ))?;
+        let id = interval.id;
         let existing_model = IntervalE::find_by_id(id)
             .one(&*self.db)
             .await

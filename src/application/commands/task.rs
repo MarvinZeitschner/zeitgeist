@@ -17,3 +17,6 @@ pub struct StartTaskCommand {
 pub struct GetAllIntervalsForTaskCommand {
     pub task_id: i32,
 }
+
+#[derive(Debug)]
+pub struct SuspendTaskCommand {}

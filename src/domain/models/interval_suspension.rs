@@ -15,10 +15,10 @@ pub struct NewIntervalSuspension {
 
 impl NewIntervalSuspension {
     #[instrument(level = "trace")]
-    pub fn new(interval_id: i32, start_time: DateTime<Utc>) -> Self {
+    pub fn new(interval_id: i32) -> Self {
         Self {
             interval_id,
-            start_time,
+            start_time: Utc::now(),
             end_time: None,
         }
     }
@@ -33,16 +33,6 @@ pub struct IntervalSuspension {
 }
 
 impl IntervalSuspension {
-    // #[instrument(level = "trace")]
-    // pub fn new(interval_id: i32, start_time: DateTime<Utc>) -> Self {
-    //     Self {
-    //         id: None,
-    //         interval_id,
-    //         start_time,
-    //         end_time: None,
-    //     }
-    // }
-
     #[instrument(level = "info")]
     pub fn stop(&mut self) -> Result<(), DomainError> {
         if self.end_time.is_some() {

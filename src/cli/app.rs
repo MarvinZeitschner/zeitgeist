@@ -13,6 +13,7 @@ pub enum Commands {
     List(ListArgs),
     Start { task: String },
     End(EndArgs),
+    Suspend,
 }
 
 #[derive(Args, Debug)]
