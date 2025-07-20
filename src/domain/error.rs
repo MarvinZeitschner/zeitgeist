@@ -23,7 +23,7 @@ pub enum DomainError {
     TaskIntervalNotFound(i32),
 
     // --- Interval-related errors ---
-    #[error("Task is alredy suspended")]
+    #[error("Task is already suspended")]
     TaskAlreadySuspended(),
 
     // --- Infrastructure/Repository Bridge Error ---

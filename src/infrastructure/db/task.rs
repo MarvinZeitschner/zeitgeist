@@ -7,16 +7,8 @@ use entity::{
     task_interval::Entity as IntervalE,
 };
 use sea_orm::{
-    entity::prelude::*,
-    sea_query::Expr,
-    ActiveModelTrait,
-    ColumnTrait,
-    DatabaseConnection,
-    EntityTrait,
-    FromQueryResult,
-    IntoActiveModel,
-    QueryFilter,
-    QuerySelect,
+    entity::prelude::*, sea_query::Expr, ActiveModelTrait, ColumnTrait, DatabaseConnection,
+    EntityTrait, FromQueryResult, IntoActiveModel, QueryFilter, QuerySelect,
 };
 
 use tracing::instrument;
@@ -127,8 +119,6 @@ impl TaskRepository for SeaOrmTaskRepository {
 
     #[instrument(level = "debug", skip(self), err)]
     async fn create(&self, task: NewTask) -> Result<Task, DomainError> {
-        if self.find_by_name(&task.name).await?.is_some() {};
-
         let active_model = task.into_active_model();
 
         let res = active_model
@@ -139,4 +129,3 @@ impl TaskRepository for SeaOrmTaskRepository {
         Ok(Self::to_domain_model(res))
     }
 }
-

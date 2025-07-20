@@ -47,12 +47,7 @@ impl TaskTrackingService {
         Ok(task)
     }
 
-    #[instrument(level = "info", skip(self), err)]
-    pub async fn get_all_tasks(&self) -> Result<Vec<Task>, DomainError> {
-        let tasks = self.task_repo.find_all().await?;
-
-        Ok(tasks)
-    }
+    
 
     #[instrument(level = "info", skip(self), err)]
     pub async fn get_all_intervals_for_task(
