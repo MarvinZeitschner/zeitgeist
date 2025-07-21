@@ -2,6 +2,7 @@ pub use sea_orm_migration::prelude::*;
 
 mod m20250620_070418_task;
 mod m20250625_113708_task_interval;
+mod m20250626_161353_suspend;
 
 pub struct Migrator;
 
@@ -11,6 +12,7 @@ impl MigratorTrait for Migrator {
         vec![
             Box::new(m20250620_070418_task::Migration),
             Box::new(m20250625_113708_task_interval::Migration),
+            Box::new(m20250626_161353_suspend::Migration),
         ]
     }
 }

@@ -5,17 +5,16 @@ use chrono::Duration;
 use crate::{
     application::{
         commands::task::{
-            CreateTaskCommandInput, GetAllIntervalsForTaskCommandInput, GetTaskByName,
-            StartTaskCommandInput,
+            CreateTaskCommand, GetTaskByNameCommand, ListTaskIntervalsCommand, ResumeTaskCommand,
+            StartTaskCommand, StopTaskCommand, SuspendTaskCommand,
         },
         dtos::{
             list_output::ListOutput, list_task_output::ListTaskOutput,
-            start_task_output::StartTaskOutput, stop_task_output::StopTaskOutput,
+            task_execution_output::TaskExecutionOutput,
         },
         services::task::TaskTrackingService,
     },
     cli::formatter::format_list_as_table,
-    domain::error::DomainError,
     error::AppError,
 };
 
@@ -23,12 +22,12 @@ pub async fn handle_task_add_command(
     service: Arc<TaskTrackingService>,
     task_name: String,
 ) -> Result<(), AppError> {
-    let input = CreateTaskCommandInput { task_name };
+    let input = CreateTaskCommand { task_name };
 
     let task = service.create_task(input).await?;
 
     let output = ListOutput {
-        id: task.id.unwrap(),
+        id: task.id,
         name: task.name,
         total_duration: Duration::zero(),
     };
@@ -42,13 +41,16 @@ pub async fn handle_task_start_command(
     service: Arc<TaskTrackingService>,
     task_name: String,
 ) -> Result<(), AppError> {
-    let input = StartTaskCommandInput { task_name };
+    let input = StartTaskCommand { task_name };
 
     let (task, interval) = service.start_task(input).await?;
 
-    let output = StartTaskOutput {
+    let output = TaskExecutionOutput {
         task_name: task.name,
         start_time: interval.start_time,
+        end_time: None,
+        duration: None,
+        comment: None,
     };
 
     println!("{}", format_list_as_table(&[output], "Task started"));
@@ -60,14 +62,16 @@ pub async fn handle_task_end_command(
     service: Arc<TaskTrackingService>,
     comment: Option<String>,
 ) -> Result<(), AppError> {
-    let (task, interval) = service.stop_task(comment).await?;
+    let input = StopTaskCommand { comment };
 
-    let output = StopTaskOutput {
+    let (task, task_interval_with_net_duration) = service.stop_task(input).await?;
+
+    let output = TaskExecutionOutput {
         task_name: task.name,
-        start_time: interval.start_time,
-        end_time: interval.end_time,
-        duration: interval.duration(),
-        comment: interval.comment,
+        start_time: task_interval_with_net_duration.start_time,
+        end_time: task_interval_with_net_duration.end_time,
+        duration: Some(task_interval_with_net_duration.net_duration),
+        comment: task_interval_with_net_duration.comment,
     };
 
     println!("{}", format_list_as_table(&[output], "Task stopped"));
@@ -76,27 +80,15 @@ pub async fn handle_task_end_command(
 }
 
 pub async fn handle_list_command(service: Arc<TaskTrackingService>) -> Result<(), AppError> {
-    let tasks = service.get_all_tasks().await?;
+    let tasks = service.get_all_tasks_with_duration().await?;
 
     let mut list_outputs: Vec<ListOutput> = Vec::new();
 
     for task in tasks {
-        let task_id = task.id.ok_or_else(|| {
-            DomainError::Other(format!("Task with name '{}' has no ID", task.name))
-        })?;
-
-        let input = GetAllIntervalsForTaskCommandInput { task_id };
-
-        let (_, intervals) = service.get_all_intervals_for_task(input).await?;
-
-        let total_duration = intervals.iter().fold(Duration::zero(), |acc, interval| {
-            acc + interval.duration_with_default()
-        });
-
         let output = ListOutput {
-            id: task.id.unwrap(),
+            id: task.id,
             name: task.name,
-            total_duration,
+            total_duration: task.total_duration,
         };
 
         list_outputs.push(output);
@@ -111,30 +103,47 @@ pub async fn handle_list_task_command(
     service: Arc<TaskTrackingService>,
     task_name: String,
 ) -> Result<(), AppError> {
-    let input = GetTaskByName { task_name };
+    let input = GetTaskByNameCommand { task_name };
 
     let task = service.get_task_by_name(input).await?;
 
-    let input = GetAllIntervalsForTaskCommandInput {
-        task_id: task.id.unwrap(),
-    };
+    let input = ListTaskIntervalsCommand { task_id: task.id };
 
-    let (_, intervals) = service.get_all_intervals_for_task(input).await?;
+    let intervals_with_net_duration = service
+        .get_all_intervals_for_task_with_duration(input)
+        .await?;
 
-    let mut outputs: Vec<ListTaskOutput> = Vec::with_capacity(intervals.capacity());
+    let mut outputs: Vec<ListTaskOutput> =
+        Vec::with_capacity(intervals_with_net_duration.capacity());
 
-    for interval in intervals {
+    for interval in intervals_with_net_duration {
         let output = ListTaskOutput {
             start_time: interval.start_time,
             end_time: interval.end_time,
-            duration: interval.duration_with_default(),
             comment: interval.comment,
+            duration: interval.net_duration,
         };
 
         outputs.push(output);
     }
 
     println!("{}", format_list_as_table(&outputs, "No Intervals found"));
+
+    Ok(())
+}
+
+pub async fn handle_suspend_command(service: Arc<TaskTrackingService>) -> Result<(), AppError> {
+    let input = SuspendTaskCommand {};
+
+    service.suspend_task(input).await?;
+
+    Ok(())
+}
+
+pub async fn handle_resume_command(service: Arc<TaskTrackingService>) -> Result<(), AppError> {
+    let input = ResumeTaskCommand {};
+
+    service.resume_task(input).await?;
 
     Ok(())
 }

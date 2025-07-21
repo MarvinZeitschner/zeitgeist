@@ -1,7 +1,5 @@
 use sea_orm_migration::prelude::*;
 
-use crate::m20250620_070418_task::Task;
-
 #[derive(DeriveMigrationName)]
 pub struct Migration;
 
@@ -27,12 +25,7 @@ impl MigrationTrait for Migration {
                             .not_null(),
                     )
                     .col(ColumnDef::new(TaskInterval::EndTime).timestamp().null())
-                    .col(
-                        ColumnDef::new(TaskInterval::Comment)
-                            .string()
-                            .check(Expr::cust("LENGTH(comment) <= 127"))
-                            .null(),
-                    )
+                    .col(ColumnDef::new(TaskInterval::Comment).string().null())
                     .foreign_key(
                         ForeignKey::create()
                             .from(TaskInterval::Table, TaskInterval::TaskId)
@@ -63,4 +56,10 @@ enum TaskInterval {
     StartTime,
     EndTime,
     Comment,
+}
+
+#[derive(DeriveIden)]
+enum Task {
+    Table,
+    Id,
 }
