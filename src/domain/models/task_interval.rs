@@ -70,3 +70,13 @@ impl TaskInterval {
         self.comment = comment;
     }
 }
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct TaskIntervalWithNetDuration {
+    pub id: i32,
+    pub task_id: i32,
+    pub start_time: DateTime<Utc>,
+    pub end_time: Option<DateTime<Utc>>,
+    pub comment: Option<String>,
+    pub net_duration: Duration,
+}

@@ -3,6 +3,7 @@ use std::sync::Arc;
 use async_trait::async_trait;
 use chrono::Duration;
 use entity::{
+    interval_suspension::Entity as SuspensionE,
     task::{Column as TaskCol, Entity as TaskE, Model as TaskM},
     task_interval::Entity as IntervalE,
 };
@@ -23,10 +24,10 @@ use crate::domain::{
 };
 
 #[derive(Debug, FromQueryResult)]
-struct TaskWithDuration {
+struct TaskWithDurationQueryResult {
     id: i32,
     name: String,
-    total_duration: i64,
+    total_duration: Option<i64>,
 }
 
 #[derive(Debug)]
@@ -91,16 +92,24 @@ impl TaskRepository for SeaOrmTaskRepository {
             .column_as(
                 Expr::cust(
                     format!(
-                        "CAST(SUM((JULIANDAY(COALESCE({}.end_time, CURRENT_TIMESTAMP)) - JULIANDAY({}.start_time)) * 86400) AS INTEGER)",
-                        IntervalE.table_name(),
-                        IntervalE.table_name()
+                        "CAST(SUM(
+                            (JULIANDAY(COALESCE({interval_table}.end_time, CURRENT_TIMESTAMP)) - JULIANDAY({interval_table}.start_time)) * 86400
+                            -
+                            COALESCE((
+                                SELECT SUM((JULIANDAY(COALESCE(s.end_time, CURRENT_TIMESTAMP)) - JULIANDAY(s.start_time)) * 86400)
+                                FROM {suspension_table} s
+                                WHERE s.interval_id = {interval_table}.id
+                            ), 0)
+                        ) AS INTEGER)",
+                        interval_table = IntervalE.table_name(),
+                        suspension_table = SuspensionE.table_name()
                     )
                 ),
                 "total_duration",
             )
             .group_by(TaskCol::Id)
             .group_by(TaskCol::Name)
-            .into_model::<TaskWithDuration>()
+            .into_model::<TaskWithDurationQueryResult>()
             .all(&*self.db)
             .await
             .map_err(|e| DomainError::RepositoryError(e.into()))?;
@@ -110,7 +119,7 @@ impl TaskRepository for SeaOrmTaskRepository {
             .map(|m| TaskReport {
                 id: m.id,
                 name: m.name,
-                total_duration: Duration::seconds(m.total_duration),
+                total_duration: Duration::seconds(m.total_duration.unwrap_or(0)),
             })
             .collect();
 

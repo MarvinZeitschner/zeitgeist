@@ -5,7 +5,7 @@ use tracing::instrument;
 
 use crate::{
     application::commands::task::{
-        CreateTaskCommand, GetAllIntervalsForTaskCommand, GetTaskByNameCommand, ResumeTaskCommand,
+        CreateTaskCommand, GetTaskByNameCommand, ListTaskIntervalsCommand, ResumeTaskCommand,
         StartTaskCommand, SuspendTaskCommand,
     },
     domain::{
@@ -13,7 +13,7 @@ use crate::{
         models::{
             interval_suspension::{IntervalSuspension, NewIntervalSuspension},
             task::{NewTask, Task},
-            task_interval::{NewTaskInterval, TaskInterval},
+            task_interval::{NewTaskInterval, TaskInterval, TaskIntervalWithNetDuration},
             task_report::TaskReport,
         },
         repositories::{
@@ -53,25 +53,6 @@ impl TaskTrackingService {
             .ok_or(DomainError::TaskNameDoesntExists(input.task_name))?;
 
         Ok(task)
-    }
-
-    #[instrument(level = "info", skip(self), err)]
-    pub async fn get_all_intervals_for_task(
-        &self,
-        input: GetAllIntervalsForTaskCommand,
-    ) -> Result<(Task, Vec<TaskInterval>), DomainError> {
-        let task = self
-            .task_repo
-            .find_by_id(input.task_id)
-            .await?
-            .ok_or(DomainError::TaskNotFound(input.task_id))?;
-
-        let intervals = self
-            .task_interval_repo
-            .find_by_task_id(input.task_id)
-            .await?;
-
-        Ok((task, intervals))
     }
 
     #[instrument(level = "info", skip(self), err)]
@@ -121,10 +102,31 @@ impl TaskTrackingService {
     }
 
     #[instrument(level = "info", skip(self), err)]
+    pub async fn get_all_intervals_for_task_with_duration(
+        &self,
+        input: ListTaskIntervalsCommand,
+    ) -> Result<Vec<TaskIntervalWithNetDuration>, DomainError> {
+        self.task_interval_repo
+            .find_by_task_id_with_net_duration(input.task_id)
+            .await
+    }
+
+    #[instrument(level = "info", skip(self), err)]
     pub async fn stop_task(
         &self,
         comment: Option<String>,
     ) -> Result<(Task, TaskInterval), DomainError> {
+        if let Some(mut running_suspension) = self
+            .interval_suspension_repo
+            .find_running_suspension()
+            .await?
+        {
+            running_suspension.stop()?;
+            self.interval_suspension_repo
+                .update(&running_suspension)
+                .await?;
+        }
+
         let mut running_interval = self
             .task_interval_repo
             .find_running_interval()
@@ -182,7 +184,7 @@ impl TaskTrackingService {
             .interval_suspension_repo
             .find_running_suspension()
             .await?
-            .ok_or(DomainError::TaskNotRunning())?;
+            .ok_or(DomainError::TaskNotSuspended())?;
 
         running_suspension.stop()?;
 

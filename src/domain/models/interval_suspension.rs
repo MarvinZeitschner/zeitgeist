@@ -36,7 +36,7 @@ impl IntervalSuspension {
     #[instrument(level = "info")]
     pub fn stop(&mut self) -> Result<(), DomainError> {
         if self.end_time.is_some() {
-            return Err(DomainError::TaskAlreadySuspended());
+            return Err(DomainError::TaskNotSuspended());
         }
 
         self.end_time = Some(Utc::now());

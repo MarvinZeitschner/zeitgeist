@@ -14,12 +14,12 @@ pub struct StartTaskCommand {
 }
 
 #[derive(Debug)]
-pub struct GetAllIntervalsForTaskCommand {
-    pub task_id: i32,
-}
-
-#[derive(Debug)]
 pub struct SuspendTaskCommand {}
 
 #[derive(Debug)]
 pub struct ResumeTaskCommand {}
+
+#[derive(Debug)]
+pub struct ListTaskIntervalsCommand {
+    pub task_id: i32,
+}

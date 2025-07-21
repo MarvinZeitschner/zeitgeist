@@ -5,8 +5,8 @@ use chrono::Duration;
 use crate::{
     application::{
         commands::task::{
-            CreateTaskCommand, GetAllIntervalsForTaskCommand, GetTaskByNameCommand,
-            ResumeTaskCommand, StartTaskCommand, SuspendTaskCommand,
+            CreateTaskCommand, GetTaskByNameCommand, ListTaskIntervalsCommand, ResumeTaskCommand,
+            StartTaskCommand, SuspendTaskCommand,
         },
         dtos::{
             list_output::ListOutput, list_task_output::ListTaskOutput,
@@ -105,18 +105,21 @@ pub async fn handle_list_task_command(
 
     let task = service.get_task_by_name(input).await?;
 
-    let input = GetAllIntervalsForTaskCommand { task_id: task.id };
+    let input = ListTaskIntervalsCommand { task_id: task.id };
 
-    let (_, intervals) = service.get_all_intervals_for_task(input).await?;
+    let intervals_with_net_duration = service
+        .get_all_intervals_for_task_with_duration(input)
+        .await?;
 
-    let mut outputs: Vec<ListTaskOutput> = Vec::with_capacity(intervals.capacity());
+    let mut outputs: Vec<ListTaskOutput> =
+        Vec::with_capacity(intervals_with_net_duration.capacity());
 
-    for interval in intervals {
+    for interval in intervals_with_net_duration {
         let output = ListTaskOutput {
             start_time: interval.start_time,
             end_time: interval.end_time,
-            duration: interval.duration_with_default(),
             comment: interval.comment,
+            duration: interval.net_duration,
         };
 
         outputs.push(output);
