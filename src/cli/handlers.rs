@@ -6,7 +6,7 @@ use crate::{
     application::{
         commands::task::{
             CreateTaskCommand, GetTaskByNameCommand, ListTaskIntervalsCommand, ResumeTaskCommand,
-            StartTaskCommand, SuspendTaskCommand,
+            StartTaskCommand, StopTaskCommand, SuspendTaskCommand,
         },
         dtos::{
             list_output::ListOutput, list_task_output::ListTaskOutput,
@@ -62,14 +62,16 @@ pub async fn handle_task_end_command(
     service: Arc<TaskTrackingService>,
     comment: Option<String>,
 ) -> Result<(), AppError> {
-    let (task, interval) = service.stop_task(comment).await?;
+    let input = StopTaskCommand { comment };
+
+    let (task, task_interval_with_net_duration) = service.stop_task(input).await?;
 
     let output = TaskExecutionOutput {
         task_name: task.name,
-        start_time: interval.start_time,
-        end_time: interval.end_time,
-        duration: interval.duration(),
-        comment: interval.comment,
+        start_time: task_interval_with_net_duration.start_time,
+        end_time: task_interval_with_net_duration.end_time,
+        duration: Some(task_interval_with_net_duration.net_duration),
+        comment: task_interval_with_net_duration.comment,
     };
 
     println!("{}", format_list_as_table(&[output], "Task stopped"));

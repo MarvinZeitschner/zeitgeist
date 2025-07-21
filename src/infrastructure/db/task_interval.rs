@@ -171,4 +171,52 @@ impl TaskIntervalRepository for SeaOrmTaskIntervalRepository {
 
         Ok(results)
     }
+
+    #[instrument(level = "debug", skip(self), err)]
+    async fn find_by_id_with_net_duration(
+        &self,
+        id: i32,
+    ) -> Result<Option<TaskIntervalWithNetDuration>, DomainError> {
+        let model = IntervalE::find()
+            .select_only()
+            .column(IntervalCol::Id)
+            .column(IntervalCol::TaskId)
+            .column(IntervalCol::StartTime)
+            .column(IntervalCol::EndTime)
+            .column(IntervalCol::Comment)
+            .column_as(
+                Expr::cust(
+                    format!(
+                        "CAST(
+                            (JULIANDAY(COALESCE({interval_table}.end_time, CURRENT_TIMESTAMP)) - JULIANDAY({interval_table}.start_time)) * 86400
+                            -
+                            COALESCE((
+                                SELECT SUM((JULIANDAY(COALESCE(s.end_time, CURRENT_TIMESTAMP)) - JULIANDAY(s.start_time)) * 86400)
+                                FROM {suspension_table} s
+                                WHERE s.interval_id = {interval_table}.id
+                            ), 0)
+                        AS INTEGER)",
+                        interval_table = IntervalE.table_name(),
+                        suspension_table = IntervalSuspensionE.table_name()
+                    )
+                ),
+                "net_duration",
+            )
+            .filter(IntervalCol::Id.eq(id))
+            .into_model::<TaskIntervalWithNetDurationQueryResult>()
+            .one(&*self.db)
+            .await
+            .map_err(|e| DomainError::RepositoryError(e.into()))?;
+
+        let result = model.map(|m| TaskIntervalWithNetDuration {
+            id: m.id,
+            task_id: m.task_id,
+            start_time: m.start_time,
+            end_time: m.end_time,
+            comment: m.comment,
+            net_duration: Duration::seconds(m.net_duration),
+        });
+
+        Ok(result)
+    }
 }

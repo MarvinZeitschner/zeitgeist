@@ -6,7 +6,7 @@ use tracing::instrument;
 use crate::{
     application::commands::task::{
         CreateTaskCommand, GetTaskByNameCommand, ListTaskIntervalsCommand, ResumeTaskCommand,
-        StartTaskCommand, SuspendTaskCommand,
+        StartTaskCommand, StopTaskCommand, SuspendTaskCommand,
     },
     domain::{
         error::DomainError,
@@ -114,8 +114,8 @@ impl TaskTrackingService {
     #[instrument(level = "info", skip(self), err)]
     pub async fn stop_task(
         &self,
-        comment: Option<String>,
-    ) -> Result<(Task, TaskInterval), DomainError> {
+        input: StopTaskCommand,
+    ) -> Result<(Task, TaskIntervalWithNetDuration), DomainError> {
         if let Some(mut running_suspension) = self
             .interval_suspension_repo
             .find_running_suspension()
@@ -134,17 +134,25 @@ impl TaskTrackingService {
             .ok_or(DomainError::TaskNotRunning())?;
 
         running_interval.stop(Utc::now())?;
-        running_interval.set_comment(comment);
+        running_interval.set_comment(input.comment);
 
         let updated_interval = self.task_interval_repo.update(&running_interval).await?;
 
+        let task_interval_net_duration = self
+            .task_interval_repo
+            .find_by_id_with_net_duration(updated_interval.id)
+            .await?
+            .ok_or(DomainError::TaskIntervalNotFound(updated_interval.id))?;
+
         let task = self
             .task_repo
-            .find_by_id(updated_interval.task_id)
+            .find_by_id(task_interval_net_duration.task_id)
             .await?
-            .ok_or(DomainError::TaskNotFound(updated_interval.task_id))?;
+            .ok_or(DomainError::TaskNotFound(
+                task_interval_net_duration.task_id,
+            ))?;
 
-        Ok((task, updated_interval))
+        Ok((task, task_interval_net_duration))
     }
 
     #[instrument(level = "info", skip(self), err)]

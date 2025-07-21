@@ -19,4 +19,8 @@ pub trait TaskIntervalRepository: Send + Sync + Debug {
         &self,
         task_id: i32,
     ) -> Result<Vec<TaskIntervalWithNetDuration>, DomainError>;
+    async fn find_by_id_with_net_duration(
+        &self,
+        id: i32,
+    ) -> Result<Option<TaskIntervalWithNetDuration>, DomainError>;
 }

@@ -14,6 +14,11 @@ pub struct StartTaskCommand {
 }
 
 #[derive(Debug)]
+pub struct StopTaskCommand {
+    pub comment: Option<String>,
+}
+
+#[derive(Debug)]
 pub struct SuspendTaskCommand {}
 
 #[derive(Debug)]
