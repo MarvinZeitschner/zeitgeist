@@ -6,6 +6,7 @@ pub struct GetTaskByNameCommand {
 #[derive(Debug)]
 pub struct CreateTaskCommand {
     pub task_name: String,
+    pub space_name: Option<String>,
 }
 
 #[derive(Debug)]

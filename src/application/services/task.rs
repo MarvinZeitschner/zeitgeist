@@ -17,14 +17,15 @@ use crate::{
             task_report::TaskReport,
         },
         repositories::{
-            interval_suspension::IntervalSuspensionRepository, task::TaskRepository,
-            task_interval::TaskIntervalRepository,
+            interval_suspension::IntervalSuspensionRepository, space::SpaceRepository,
+            task::TaskRepository, task_interval::TaskIntervalRepository,
         },
     },
 };
 
 #[derive(Debug)]
 pub struct TaskTrackingService {
+    space_repo: Arc<dyn SpaceRepository>,
     task_repo: Arc<dyn TaskRepository>,
     task_interval_repo: Arc<dyn TaskIntervalRepository>,
     interval_suspension_repo: Arc<dyn IntervalSuspensionRepository>,
@@ -33,11 +34,13 @@ pub struct TaskTrackingService {
 impl TaskTrackingService {
     #[instrument(level = "trace", skip_all)]
     pub fn new(
+        space_repo: Arc<dyn SpaceRepository>,
         task_repo: Arc<dyn TaskRepository>,
         task_interval_repo: Arc<dyn TaskIntervalRepository>,
         interval_suspension_repo: Arc<dyn IntervalSuspensionRepository>,
     ) -> Self {
         Self {
+            space_repo,
             task_repo,
             task_interval_repo,
             interval_suspension_repo,
@@ -66,8 +69,20 @@ impl TaskTrackingService {
             return Err(DomainError::TaskAlreadyExists(input.task_name));
         }
 
-        // TODO: space logic
-        let new_task = NewTask::new(input.task_name, 1);
+        let space = match input.space_name {
+            Some(space_name) => self
+                .space_repo
+                .find_by_name(&space_name)
+                .await?
+                .ok_or_else(|| DomainError::SpaceNotFound(space_name))?,
+            None => self
+                .space_repo
+                .find_by_name("default")
+                .await?
+                .ok_or_else(|| DomainError::SpaceNotFound("default".to_string()))?,
+        };
+
+        let new_task = NewTask::new(input.task_name, space.id);
 
         let task = self.task_repo.create(new_task).await?;
 

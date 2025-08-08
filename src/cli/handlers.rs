@@ -24,8 +24,12 @@ use crate::{
 pub async fn handle_task_add_command(
     service: Arc<TaskTrackingService>,
     task_name: String,
+    space_name: Option<String>,
 ) -> Result<(), AppError> {
-    let input = CreateTaskCommand { task_name };
+    let input = CreateTaskCommand {
+        task_name,
+        space_name,
+    };
 
     let task = service.create_task(input).await?;
 

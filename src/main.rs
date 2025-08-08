@@ -35,6 +35,7 @@ async fn main() -> Result<(), AppError> {
     let space_repo = Arc::new(SeaOrmSpaceRepository::new(Arc::clone(&db)));
 
     let task_tracking_service = Arc::new(TaskTrackingService::new(
+        space_repo.clone(),
         task_repo,
         task_interval_repo,
         interval_suspension_repo,
@@ -42,9 +43,10 @@ async fn main() -> Result<(), AppError> {
     let space_service = Arc::new(SpaceService::new(space_repo));
 
     let result = match cli.command {
-        cli::app::Commands::AddTask { name } => {
-            handle_task_add_command(task_tracking_service, name).await
-        }
+        cli::app::Commands::AddTask {
+            task_name,
+            space_name,
+        } => handle_task_add_command(task_tracking_service, task_name, space_name).await,
         cli::app::Commands::AddSpace { name } => {
             handle_space_add_command(space_service, name).await
         }
