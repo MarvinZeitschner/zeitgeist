@@ -9,12 +9,27 @@ pub struct Model {
     pub id: i32,
     #[sea_orm(unique)]
     pub name: String,
+    pub space_id: i32,
 }
 
 #[derive(Copy, Clone, Debug, EnumIter, DeriveRelation)]
 pub enum Relation {
+    #[sea_orm(
+        belongs_to = "super::space::Entity",
+        from = "Column::SpaceId",
+        to = "super::space::Column::Id",
+        on_update = "Cascade",
+        on_delete = "Cascade"
+    )]
+    Space,
     #[sea_orm(has_many = "super::task_interval::Entity")]
     TaskInterval,
+}
+
+impl Related<super::space::Entity> for Entity {
+    fn to() -> RelationDef {
+        Relation::Space.def()
+    }
 }
 
 impl Related<super::task_interval::Entity> for Entity {

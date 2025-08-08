@@ -13,6 +13,14 @@ impl MigrationTrait for Migration {
                     .if_not_exists()
                     .col(pk_auto(Task::Id))
                     .col(string(Task::Name).unique_key())
+                    .col(integer(Task::SpaceId).not_null())
+                    .foreign_key(
+                        ForeignKey::create()
+                            .from(Task::Table, Task::SpaceId)
+                            .to(Space::Table, Space::Id)
+                            .on_update(ForeignKeyAction::Cascade)
+                            .on_delete(ForeignKeyAction::Cascade),
+                    )
                     .to_owned(),
             )
             .await?;
@@ -49,4 +57,11 @@ pub enum Task {
     Table,
     Id,
     Name,
+    SpaceId,
+}
+
+#[derive(DeriveIden)]
+enum Space {
+    Table,
+    Id,
 }
