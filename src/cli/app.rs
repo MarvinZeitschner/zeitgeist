@@ -10,6 +10,7 @@ pub struct Cli {
 #[derive(Subcommand, Debug)]
 pub enum Commands {
     AddTask { name: String },
+    AddSpace { name: String },
     List(ListArgs),
     Start { task: String },
     End(EndArgs),

@@ -32,6 +32,10 @@ pub enum DomainError {
     #[error("Task is not suspended")]
     TaskNotSuspended(),
 
+    // --- Suspension-related errors ---
+    #[error("Space with name '{0}' already exists.")]
+    SpaceAlreadyExists(String),
+
     // --- Infrastructure/Repository Bridge Error ---
     #[error("Repository error: {0}")]
     RepositoryError(#[from] Box<dyn std::error::Error + Send + Sync>),

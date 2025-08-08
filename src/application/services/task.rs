@@ -66,7 +66,8 @@ impl TaskTrackingService {
             return Err(DomainError::TaskAlreadyExists(input.task_name));
         }
 
-        let new_task = NewTask::new(input.task_name);
+        // TODO: space logic
+        let new_task = NewTask::new(input.task_name, 1);
 
         let task = self.task_repo.create(new_task).await?;
 
@@ -85,7 +86,8 @@ impl TaskTrackingService {
         let task = match self.task_repo.find_by_name(&input.task_name).await? {
             Some(t) => t,
             None => {
-                let new_task = NewTask::new(input.task_name.clone());
+                // TODO: space logic
+                let new_task = NewTask::new(input.task_name.clone(), 1);
                 self.task_repo.create(new_task).await?
             }
         };
