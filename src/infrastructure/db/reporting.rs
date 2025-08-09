@@ -53,10 +53,10 @@ impl SeaOrmReportingRepository {
 impl ReportingRepository for SeaOrmReportingRepository {
     async fn get_summary_report(
         &self,
-        _filter: ReportFilter,
+        filter: ReportFilter,
         _group_by: GroupBy,
     ) -> Result<Vec<SummaryReport>, DomainError> {
-        let models = TaskE::find()
+        let mut query = TaskE::find()
             .left_join(IntervalE)
             .left_join(SpaceE)
             .select_only()
@@ -81,13 +81,29 @@ impl ReportingRepository for SeaOrmReportingRepository {
             )
             .group_by(TaskCol::Id)
             .group_by(TaskCol::Name)
-            .group_by(SpaceCol::Name)
+            .group_by(SpaceCol::Name);
+
+        if let Some(space) = filter.space {
+            query = query.filter(SpaceCol::Name.eq(space));
+        }
+
+        // Shouldn't happen
+        if let Some(task) = filter.task {
+            query = query.filter(TaskCol::Name.eq(task));
+        }
+
+        if let Some(from) = filter.from {
+            query = query.filter(IntervalCol::StartTime.gte(from));
+        }
+        if let Some(to) = filter.to {
+            query = query.filter(IntervalCol::EndTime.lte(to));
+        }
+
+        let reports = query
             .into_model::<TaskWithDurationQueryResult>()
             .all(&*self.db)
             .await
-            .map_err(|e| DomainError::RepositoryError(e.into()))?;
-
-        let reports = models
+            .map_err(|e| DomainError::RepositoryError(e.into()))?
             .into_iter()
             .map(|m| SummaryReport {
                 id: m.id,
