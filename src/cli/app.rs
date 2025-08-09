@@ -1,4 +1,5 @@
-use clap::{Parser, Subcommand};
+use chrono::{DateTime, Utc};
+use clap::{Args, Parser, Subcommand};
 
 #[derive(Parser, Debug)]
 #[clap(author, version, about = "A sophisticated CLI time tracker", long_about = None)]
@@ -9,16 +10,11 @@ pub struct Cli {
 
 #[derive(Subcommand, Debug)]
 pub enum Commands {
-    // AddSpace {
-    //     name: String,
-    // },
-    // List(ListArgs),
     #[clap(subcommand)]
     Task(TaskCommands),
     #[clap(subcommand)]
     Space(SpaceCommands),
-    // Report(ReportCommands),
-    // Status,
+    Report(ReportArgs),
 }
 
 #[derive(Subcommand, Debug)]
@@ -33,4 +29,18 @@ pub enum TaskCommands {
 #[derive(Subcommand, Debug)]
 pub enum SpaceCommands {
     Add { name: String },
+}
+
+#[derive(Args, Debug)]
+pub struct ReportArgs {
+    #[arg(short, long)]
+    pub space: Option<String>,
+    #[arg(short, long)]
+    pub task: Option<String>,
+    #[arg(long)]
+    pub from: Option<DateTime<Utc>>,
+    #[arg(long)]
+    pub to: Option<DateTime<Utc>>,
+    #[arg(long)]
+    pub group_by: Option<String>,
 }

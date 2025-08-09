@@ -1,34 +1,19 @@
 use std::sync::Arc;
 
 use async_trait::async_trait;
-use chrono::Duration;
-use entity::{
-    interval_suspension::Entity as SuspensionE,
-    task::{Column as TaskCol, Entity as TaskE, Model as TaskM},
-    task_interval::Entity as IntervalE,
-};
+use entity::task::{Column as TaskCol, Entity as TaskE, Model as TaskM};
 use sea_orm::{
-    entity::prelude::*, sea_query::Expr, ActiveModelTrait, ColumnTrait, DatabaseConnection,
-    EntityTrait, FromQueryResult, IntoActiveModel, QueryFilter, QuerySelect,
+    entity::prelude::*, ActiveModelTrait, ColumnTrait, DatabaseConnection, EntityTrait,
+    IntoActiveModel, QueryFilter,
 };
 
 use tracing::instrument;
 
 use crate::domain::{
     error::DomainError,
-    models::{
-        task::{NewTask, Task},
-        task_report::TaskReport,
-    },
+    models::task::{NewTask, Task},
     repositories::task::TaskRepository,
 };
-
-#[derive(Debug, FromQueryResult)]
-struct TaskWithDurationQueryResult {
-    id: i32,
-    name: String,
-    total_duration: Option<i64>,
-}
 
 #[derive(Debug)]
 pub struct SeaOrmTaskRepository {
@@ -80,50 +65,6 @@ impl TaskRepository for SeaOrmTaskRepository {
             .map_err(|e| DomainError::RepositoryError(e.into()))?;
 
         Ok(model.into_iter().map(Self::to_domain_model).collect())
-    }
-
-    #[instrument(level = "debug", skip(self), err)]
-    async fn find_all_with_duration(&self) -> Result<Vec<TaskReport>, DomainError> {
-        let models = TaskE::find()
-            .left_join(IntervalE)
-            .select_only()
-            .column(TaskCol::Id)
-            .column(TaskCol::Name)
-            .column_as(
-                Expr::cust(
-                    format!(
-                        "CAST(SUM(
-                            (JULIANDAY(COALESCE({interval_table}.end_time, CURRENT_TIMESTAMP)) - JULIANDAY({interval_table}.start_time)) * 86400
-                            -
-                            COALESCE((
-                                SELECT SUM((JULIANDAY(COALESCE(s.end_time, CURRENT_TIMESTAMP)) - JULIANDAY(s.start_time)) * 86400)
-                                FROM {suspension_table} s
-                                WHERE s.interval_id = {interval_table}.id
-                            ), 0)
-                        ) AS INTEGER)",
-                        interval_table = IntervalE.table_name(),
-                        suspension_table = SuspensionE.table_name()
-                    )
-                ),
-                "total_duration",
-            )
-            .group_by(TaskCol::Id)
-            .group_by(TaskCol::Name)
-            .into_model::<TaskWithDurationQueryResult>()
-            .all(&*self.db)
-            .await
-            .map_err(|e| DomainError::RepositoryError(e.into()))?;
-
-        let reports = models
-            .into_iter()
-            .map(|m| TaskReport {
-                id: m.id,
-                name: m.name,
-                total_duration: Duration::seconds(m.total_duration.unwrap_or(0)),
-            })
-            .collect();
-
-        Ok(reports)
     }
 
     #[instrument(level = "debug", skip(self), err)]

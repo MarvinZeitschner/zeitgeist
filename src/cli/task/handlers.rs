@@ -83,26 +83,6 @@ pub async fn handle_task_end_command(
     Ok(())
 }
 
-pub async fn handle_list_command(service: Arc<TaskTrackingService>) -> Result<(), AppError> {
-    let tasks = service.get_all_tasks_with_duration().await?;
-
-    let mut list_outputs: Vec<ListOutput> = Vec::new();
-
-    for task in tasks {
-        let output = ListOutput {
-            id: task.id,
-            name: task.name,
-            total_duration: task.total_duration,
-        };
-
-        list_outputs.push(output);
-    }
-
-    println!("{}", format_list_as_table(&list_outputs, "No tasks found"));
-
-    Ok(())
-}
-
 pub async fn handle_list_task_command(
     service: Arc<TaskTrackingService>,
     task_name: String,

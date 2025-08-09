@@ -14,7 +14,6 @@ use crate::{
             interval_suspension::{IntervalSuspension, NewIntervalSuspension},
             task::{NewTask, Task},
             task_interval::{NewTaskInterval, TaskInterval, TaskIntervalWithNetDuration},
-            task_report::TaskReport,
         },
         repositories::{
             interval_suspension::IntervalSuspensionRepository, space::SpaceRepository,
@@ -111,11 +110,6 @@ impl TaskTrackingService {
         let interval = self.task_interval_repo.create(new_interval).await?;
 
         Ok((task, interval))
-    }
-
-    #[instrument(level = "info", skip(self), err)]
-    pub async fn get_all_tasks_with_duration(&self) -> Result<Vec<TaskReport>, DomainError> {
-        self.task_repo.find_all_with_duration().await
     }
 
     #[instrument(level = "info", skip(self), err)]

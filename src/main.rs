@@ -3,9 +3,11 @@ use std::sync::Arc;
 use clap::Parser;
 use dotenvy::dotenv;
 use sea_orm::DatabaseConnection;
+use zeitgeist::application::services::reporting::ReportingService;
 use zeitgeist::application::services::space::SpaceService;
 use zeitgeist::application::services::task::TaskTrackingService;
 use zeitgeist::cli::app::Cli;
+use zeitgeist::cli::reporting::handlers::handle_report_command;
 use zeitgeist::cli::space::handlers::handle_space_add_command;
 use zeitgeist::cli::task::handlers::{
     handle_task_add_command, handle_task_end_command, handle_task_resume_command,
@@ -14,6 +16,7 @@ use zeitgeist::cli::task::handlers::{
 use zeitgeist::error::AppError;
 use zeitgeist::infrastructure::db::connection::connect_db;
 use zeitgeist::infrastructure::db::interval_suspension::SeaOrmIntervalSuspensionRepository;
+use zeitgeist::infrastructure::db::reporting::SeaOrmReportingRepository;
 use zeitgeist::infrastructure::db::space::SeaOrmSpaceRepository;
 use zeitgeist::infrastructure::db::task::SeaOrmTaskRepository;
 use zeitgeist::infrastructure::db::task_interval::SeaOrmTaskIntervalRepository;
@@ -33,6 +36,7 @@ async fn main() -> Result<(), AppError> {
     let interval_suspension_repo =
         Arc::new(SeaOrmIntervalSuspensionRepository::new(Arc::clone(&db)));
     let space_repo = Arc::new(SeaOrmSpaceRepository::new(Arc::clone(&db)));
+    let report_repo = Arc::new(SeaOrmReportingRepository::new(Arc::clone(&db)));
 
     let task_tracking_service = Arc::new(TaskTrackingService::new(
         space_repo.clone(),
@@ -41,6 +45,7 @@ async fn main() -> Result<(), AppError> {
         interval_suspension_repo,
     ));
     let space_service = Arc::new(SpaceService::new(space_repo));
+    let report_service = Arc::new(ReportingService::new(report_repo));
 
     let result = match cli.command {
         cli::app::Commands::Task(task_commands) => match task_commands {
@@ -65,6 +70,9 @@ async fn main() -> Result<(), AppError> {
                 handle_space_add_command(space_service, name).await
             }
         },
+        cli::app::Commands::Report(report_args) => {
+            handle_report_command(report_service, report_args).await
+        }
     };
 
     if let Err(e) = result {
