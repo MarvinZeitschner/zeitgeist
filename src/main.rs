@@ -6,10 +6,9 @@ use sea_orm::DatabaseConnection;
 use zeitgeist::application::services::space::SpaceService;
 use zeitgeist::application::services::task::TaskTrackingService;
 use zeitgeist::cli::app::Cli;
-use zeitgeist::cli::handlers::{
-    handle_list_command, handle_list_task_command, handle_resume_command, handle_space_add_command,
-    handle_suspend_command, handle_task_add_command, handle_task_end_command,
-    handle_task_start_command,
+use zeitgeist::cli::task::handlers::{
+    handle_task_add_command, handle_task_end_command, handle_task_resume_command,
+    handle_task_start_command, handle_task_suspend_command,
 };
 use zeitgeist::error::AppError;
 use zeitgeist::infrastructure::db::connection::connect_db;
@@ -43,25 +42,23 @@ async fn main() -> Result<(), AppError> {
     let space_service = Arc::new(SpaceService::new(space_repo));
 
     let result = match cli.command {
-        cli::app::Commands::AddTask {
-            task_name,
-            space_name,
-        } => handle_task_add_command(task_tracking_service, task_name, space_name).await,
-        cli::app::Commands::AddSpace { name } => {
-            handle_space_add_command(space_service, name).await
-        }
-        cli::app::Commands::List(list_args) => match list_args.task {
-            Some(task_name) => handle_list_task_command(task_tracking_service, task_name).await,
-            None => handle_list_command(task_tracking_service).await,
+        cli::app::Commands::Task(task_commands) => match task_commands {
+            cli::app::TaskCommands::Add { name, space } => {
+                handle_task_add_command(task_tracking_service, name, space).await
+            }
+            cli::app::TaskCommands::Start { name } => {
+                handle_task_start_command(task_tracking_service, name).await
+            }
+            cli::app::TaskCommands::End { comment } => {
+                handle_task_end_command(task_tracking_service, comment).await
+            }
+            cli::app::TaskCommands::Suspend => {
+                handle_task_suspend_command(task_tracking_service).await
+            }
+            cli::app::TaskCommands::Resume => {
+                handle_task_resume_command(task_tracking_service).await
+            }
         },
-        cli::app::Commands::Start { task } => {
-            handle_task_start_command(task_tracking_service, task).await
-        }
-        cli::app::Commands::End(end_args) => {
-            handle_task_end_command(task_tracking_service, end_args.comment).await
-        }
-        cli::app::Commands::Suspend => handle_suspend_command(task_tracking_service).await,
-        cli::app::Commands::Resume => handle_resume_command(task_tracking_service).await,
     };
 
     if let Err(e) = result {

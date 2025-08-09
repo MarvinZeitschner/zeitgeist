@@ -139,7 +139,9 @@ pub async fn handle_list_task_command(
     Ok(())
 }
 
-pub async fn handle_suspend_command(service: Arc<TaskTrackingService>) -> Result<(), AppError> {
+pub async fn handle_task_suspend_command(
+    service: Arc<TaskTrackingService>,
+) -> Result<(), AppError> {
     let input = SuspendTaskCommand {};
 
     service.suspend_task(input).await?;
@@ -147,7 +149,7 @@ pub async fn handle_suspend_command(service: Arc<TaskTrackingService>) -> Result
     Ok(())
 }
 
-pub async fn handle_resume_command(service: Arc<TaskTrackingService>) -> Result<(), AppError> {
+pub async fn handle_task_resume_command(service: Arc<TaskTrackingService>) -> Result<(), AppError> {
     let input = ResumeTaskCommand {};
 
     service.resume_task(input).await?;
