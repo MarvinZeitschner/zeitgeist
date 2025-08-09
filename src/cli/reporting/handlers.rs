@@ -2,10 +2,12 @@ use std::sync::Arc;
 
 use crate::{
     application::{
-        commands::reporting::GenerateReportCommand, dtos::report::ReportOutput,
+        commands::reporting::GenerateReportCommand,
+        dtos::report::{ReportSummaryOutput, ReportTaskOutput},
         services::reporting::ReportingService,
     },
     cli::{app::ReportArgs, formatter::format_list_as_table},
+    domain::repositories::reporting::ReportResult,
     error::AppError,
 };
 
@@ -21,23 +23,31 @@ pub async fn handle_report_command(
         group_by: report_args.group_by,
     };
 
-    let reports = service.generate_report(input).await?;
-
-    if reports.is_empty() {
-        println!("No report data found for the given filters.");
-        return Ok(());
+    match service.generate_report(input).await? {
+        ReportResult::Summary(summary) => {
+            let outputs: Vec<ReportSummaryOutput> = summary
+                .into_iter()
+                .map(|r| ReportSummaryOutput {
+                    task_name: r.task_name,
+                    space_name: r.space_name,
+                    total_duration: r.total_duration,
+                })
+                .collect();
+            println!("{}", format_list_as_table(&outputs, "No report data found"));
+        }
+        ReportResult::Task(intervals) => {
+            let outputs: Vec<ReportTaskOutput> = intervals
+                .into_iter()
+                .map(|i| ReportTaskOutput {
+                    start_time: i.start_time,
+                    end_time: i.end_time,
+                    duration: i.duration,
+                    comment: i.comment,
+                })
+                .collect();
+            println!("{}", format_list_as_table(&outputs, "No intervals found"));
+        }
     }
-
-    let outputs: Vec<ReportOutput> = reports
-        .into_iter()
-        .map(|r| ReportOutput {
-            task_name: r.task_name,
-            space_name: r.space_name,
-            total_duration: r.total_duration,
-        })
-        .collect();
-
-    println!("{}", format_list_as_table(&outputs, "No report data found"));
 
     Ok(())
 }
