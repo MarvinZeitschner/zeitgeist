@@ -6,6 +6,7 @@ use sea_orm::DatabaseConnection;
 use zeitgeist::application::services::space::SpaceService;
 use zeitgeist::application::services::task::TaskTrackingService;
 use zeitgeist::cli::app::Cli;
+use zeitgeist::cli::space::handlers::handle_space_add_command;
 use zeitgeist::cli::task::handlers::{
     handle_task_add_command, handle_task_end_command, handle_task_resume_command,
     handle_task_start_command, handle_task_suspend_command,
@@ -57,6 +58,11 @@ async fn main() -> Result<(), AppError> {
             }
             cli::app::TaskCommands::Resume => {
                 handle_task_resume_command(task_tracking_service).await
+            }
+        },
+        cli::app::Commands::Space(space_commands) => match space_commands {
+            cli::app::SpaceCommands::Add { name } => {
+                handle_space_add_command(space_service, name).await
             }
         },
     };

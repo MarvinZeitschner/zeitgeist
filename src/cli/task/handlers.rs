@@ -4,18 +4,15 @@ use chrono::Duration;
 
 use crate::{
     application::{
-        commands::{
-            space::CreateSpaceCommand,
-            task::{
-                CreateTaskCommand, GetTaskByNameCommand, ListTaskIntervalsCommand,
-                ResumeTaskCommand, StartTaskCommand, StopTaskCommand, SuspendTaskCommand,
-            },
+        commands::task::{
+            CreateTaskCommand, GetTaskByNameCommand, ListTaskIntervalsCommand, ResumeTaskCommand,
+            StartTaskCommand, StopTaskCommand, SuspendTaskCommand,
         },
         dtos::{
             list_output::ListOutput, list_task_output::ListTaskOutput,
             task_execution_output::TaskExecutionOutput,
         },
-        services::{space::SpaceService, task::TaskTrackingService},
+        services::task::TaskTrackingService,
     },
     cli::formatter::format_list_as_table,
     error::AppError,
@@ -153,17 +150,6 @@ pub async fn handle_task_resume_command(service: Arc<TaskTrackingService>) -> Re
     let input = ResumeTaskCommand {};
 
     service.resume_task(input).await?;
-
-    Ok(())
-}
-
-pub async fn handle_space_add_command(
-    service: Arc<SpaceService>,
-    space_name: String,
-) -> Result<(), AppError> {
-    let input = CreateSpaceCommand { space_name };
-
-    service.create_space(input).await?;
 
     Ok(())
 }
