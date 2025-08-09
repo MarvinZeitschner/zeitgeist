@@ -102,11 +102,11 @@ impl ReportingRepository for SeaOrmReportingRepository {
 
     async fn get_task_report(
         &self,
-        _from: Option<DateTime<Utc>>,
-        _to: Option<DateTime<Utc>>,
+        from: Option<DateTime<Utc>>,
+        to: Option<DateTime<Utc>>,
         task_name: &str,
     ) -> Result<Vec<TaskReport>, DomainError> {
-        let query = IntervalE::find()
+        let mut query = IntervalE::find()
             .join(JoinType::InnerJoin, IntevalRel::Task.def())
             .filter(TaskCol::Name.eq(task_name))
             .select_only()
@@ -129,17 +129,17 @@ impl ReportingRepository for SeaOrmReportingRepository {
                     s = SuspensionE.table_name()
                 )),
                 "duration",
-            )
-            .into_model::<IntervalQueryResult>();
+            );
 
-        // if let Some(from) = from {
-        //     query = query.filter(IntervalCol::StartTime.gte(from));
-        // }
-        // if let Some(to) = to {
-        //     query = query.filter(IntervalCol::EndTime.lte(to));
-        // }
+        if let Some(from) = from {
+            query = query.filter(IntervalCol::StartTime.gte(from));
+        }
+        if let Some(to) = to {
+            query = query.filter(IntervalCol::EndTime.lte(to));
+        }
 
         let models = query
+            .into_model::<IntervalQueryResult>()
             .all(&*self.db)
             .await
             .map_err(|e| DomainError::RepositoryError(e.into()))?;
