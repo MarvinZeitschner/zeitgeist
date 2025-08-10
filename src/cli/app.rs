@@ -1,5 +1,5 @@
 use chrono::{DateTime, NaiveDate, Utc};
-use clap::{Args, Parser, Subcommand};
+use clap::{Args, Parser, Subcommand, ValueEnum};
 
 #[derive(Parser, Debug)]
 #[clap(author, version, about = "A sophisticated CLI time tracker", long_about = None)]
@@ -22,6 +22,7 @@ pub enum TaskCommands {
     Add { name: String, space: Option<String> },
     Start { name: String },
     End { comment: Option<String> },
+    Log { name: String },
     Suspend,
     Resume,
     Move { task: String, space: String },
@@ -46,6 +47,15 @@ fn parse_date(s: &str) -> Result<DateTime<Utc>, String> {
 
     Err(format!("Invalid date format: {}", s))
 }
+
+#[derive(Debug, Clone, ValueEnum)]
+pub enum GroupByArgs {
+    Daily,
+    Weekly,
+    Monthly,
+    None,
+}
+
 #[derive(Args, Debug)]
 pub struct ReportArgs {
     #[arg(short, long)]
@@ -57,5 +67,5 @@ pub struct ReportArgs {
     #[arg(long, value_parser = parse_date)]
     pub to: Option<DateTime<Utc>>,
     #[arg(long)]
-    pub group_by: Option<String>,
+    pub group_by: Option<GroupByArgs>,
 }

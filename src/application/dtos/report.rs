@@ -16,6 +16,21 @@ pub struct ReportSummaryOutput {
 }
 
 #[derive(Debug, Clone, Tabled)]
+pub struct GroupedReportSummaryOutput {
+    #[tabled(rename = "Date")]
+    pub date: String,
+
+    #[tabled(rename = "Task")]
+    pub task_name: String,
+
+    #[tabled(rename = "Space")]
+    pub space_name: String,
+
+    #[tabled(rename = "Total", display = "format_duration")]
+    pub total_duration: Duration,
+}
+
+#[derive(Debug, Clone, Tabled)]
 #[tabled(display(Option, "tabled::derive::display::option", ""))]
 pub struct ReportTaskOutput {
     #[tabled(rename = "Start Time", display = "format_local")]

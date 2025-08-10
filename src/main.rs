@@ -10,8 +10,9 @@ use zeitgeist::cli::app::Cli;
 use zeitgeist::cli::reporting::handlers::handle_report_command;
 use zeitgeist::cli::space::handlers::handle_space_add_command;
 use zeitgeist::cli::task::handlers::{
-    handle_task_add_command, handle_task_end_command, handle_task_move_command,
-    handle_task_resume_command, handle_task_start_command, handle_task_suspend_command,
+    handle_list_task_command, handle_task_add_command, handle_task_end_command,
+    handle_task_move_command, handle_task_resume_command, handle_task_start_command,
+    handle_task_suspend_command,
 };
 use zeitgeist::error::AppError;
 use zeitgeist::infrastructure::db::connection::connect_db;
@@ -63,6 +64,9 @@ async fn main() -> Result<(), AppError> {
             }
             cli::app::TaskCommands::Resume => {
                 handle_task_resume_command(task_tracking_service).await
+            }
+            cli::app::TaskCommands::Log { name } => {
+                handle_list_task_command(task_tracking_service, name).await
             }
             cli::app::TaskCommands::Move { task, space } => {
                 handle_task_move_command(task_tracking_service, task, space).await

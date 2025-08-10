@@ -30,7 +30,7 @@ pub enum DomainError {
     TaskNotSuspended(),
 
     // --- Space-related errors ---
-    #[error("Space with '{0}' not found.")]
+    #[error("Space with name '{0}' not found.")]
     SpaceNotFound(String),
 
     #[error("Space with name '{0}' already exists.")]

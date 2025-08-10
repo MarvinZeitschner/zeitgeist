@@ -6,7 +6,8 @@ use crate::{
     application::commands::reporting::GenerateReportCommand,
     domain::{
         error::DomainError,
-        repositories::reporting::{GroupBy, ReportFilter, ReportResult, ReportingRepository},
+        models::reports::summary_report::SummaryReport,
+        repositories::reporting::{GroupBy, ReportFilter, ReportingRepository},
     },
 };
 
@@ -25,15 +26,7 @@ impl ReportingService {
     pub async fn generate_report(
         &self,
         input: GenerateReportCommand,
-    ) -> Result<ReportResult, DomainError> {
-        if let Some(task_name) = &input.task {
-            let intervals = self
-                .reporting_repo
-                .get_task_report(input.from, input.to, task_name)
-                .await?;
-            return Ok(ReportResult::Task(intervals));
-        }
-
+    ) -> Result<Vec<SummaryReport>, DomainError> {
         let filter = ReportFilter {
             space: input.space,
             task: input.task,
@@ -41,18 +34,10 @@ impl ReportingService {
             to: input.to,
         };
 
-        let group_by = match input.group_by.as_deref() {
-            Some("daily") => GroupBy::Daily,
-            Some("weekly") => GroupBy::Weekly,
-            Some("monthly") => GroupBy::Monthly,
-            _ => GroupBy::None,
-        };
+        let group_by = input.group_by.unwrap_or(GroupBy::None);
 
-        let summary = self
-            .reporting_repo
+        self.reporting_repo
             .get_summary_report(filter, group_by)
-            .await?;
-
-        Ok(ReportResult::Summary(summary))
+            .await
     }
 }
