@@ -5,8 +5,8 @@ use tracing::instrument;
 
 use crate::{
     application::commands::task::{
-        CreateTaskCommand, GetTaskByNameCommand, ListTaskIntervalsCommand, ResumeTaskCommand,
-        StartTaskCommand, StopTaskCommand, SuspendTaskCommand,
+        CreateTaskCommand, GetTaskByNameCommand, ListTaskIntervalsCommand, MoveTaskCommand,
+        ResumeTaskCommand, StartTaskCommand, StopTaskCommand, SuspendTaskCommand,
     },
     domain::{
         error::DomainError,
@@ -213,5 +213,24 @@ impl TaskTrackingService {
             .await?;
 
         Ok(suspension)
+    }
+
+    #[instrument(level = "info", skip(self), err)]
+    pub async fn move_task_to_space(&self, input: MoveTaskCommand) -> Result<Task, DomainError> {
+        let mut task = self
+            .task_repo
+            .find_by_name(&input.task_name)
+            .await?
+            .ok_or(DomainError::TaskNotFound(12345))?;
+
+        let space = self
+            .space_repo
+            .find_by_name(&input.space_name)
+            .await?
+            .ok_or(DomainError::SpaceNotFound(input.space_name))?;
+
+        task.move_to_space(space.id);
+
+        self.task_repo.update(task).await
     }
 }

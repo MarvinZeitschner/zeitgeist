@@ -5,8 +5,8 @@ use chrono::Duration;
 use crate::{
     application::{
         commands::task::{
-            CreateTaskCommand, GetTaskByNameCommand, ListTaskIntervalsCommand, ResumeTaskCommand,
-            StartTaskCommand, StopTaskCommand, SuspendTaskCommand,
+            CreateTaskCommand, GetTaskByNameCommand, ListTaskIntervalsCommand, MoveTaskCommand,
+            ResumeTaskCommand, StartTaskCommand, StopTaskCommand, SuspendTaskCommand,
         },
         dtos::{
             list_output::ListOutput, list_task_output::ListTaskOutput,
@@ -130,6 +130,21 @@ pub async fn handle_task_resume_command(service: Arc<TaskTrackingService>) -> Re
     let input = ResumeTaskCommand {};
 
     service.resume_task(input).await?;
+
+    Ok(())
+}
+
+pub async fn handle_task_move_command(
+    service: Arc<TaskTrackingService>,
+    task_name: String,
+    space_name: String,
+) -> Result<(), AppError> {
+    let input = MoveTaskCommand {
+        task_name,
+        space_name,
+    };
+
+    service.move_task_to_space(input).await?;
 
     Ok(())
 }

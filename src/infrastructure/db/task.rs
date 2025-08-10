@@ -3,8 +3,8 @@ use std::sync::Arc;
 use async_trait::async_trait;
 use entity::task::{Column as TaskCol, Entity as TaskE, Model as TaskM};
 use sea_orm::{
-    entity::prelude::*, ActiveModelTrait, ColumnTrait, DatabaseConnection, EntityTrait,
-    IntoActiveModel, QueryFilter,
+    entity::prelude::*, ActiveModelTrait, ActiveValue::Set, ColumnTrait, DatabaseConnection,
+    EntityTrait, IntoActiveModel, QueryFilter,
 };
 
 use tracing::instrument;
@@ -30,6 +30,7 @@ impl SeaOrmTaskRepository {
         Task {
             id: model.id,
             name: model.name,
+            space_id: model.space_id,
         }
     }
 }
@@ -73,6 +74,25 @@ impl TaskRepository for SeaOrmTaskRepository {
 
         let res = active_model
             .insert(&*self.db)
+            .await
+            .map_err(|e| DomainError::RepositoryError(e.into()))?;
+
+        Ok(Self::to_domain_model(res))
+    }
+
+    #[instrument(level = "debug", skip(self), err)]
+    async fn update(&self, task: Task) -> Result<Task, DomainError> {
+        let existing_model = TaskE::find_by_id(task.id)
+            .one(&*self.db)
+            .await
+            .map_err(|e| DomainError::RepositoryError(e.into()))?
+            .ok_or(DomainError::TaskNotFound(task.id))?;
+
+        let mut active_model = existing_model.into_active_model();
+        active_model.space_id = Set(task.space_id);
+
+        let res = active_model
+            .update(&*self.db)
             .await
             .map_err(|e| DomainError::RepositoryError(e.into()))?;
 

@@ -29,3 +29,9 @@ pub struct ResumeTaskCommand {}
 pub struct ListTaskIntervalsCommand {
     pub task_id: i32,
 }
+
+#[derive(Debug)]
+pub struct MoveTaskCommand {
+    pub task_name: String,
+    pub space_name: String,
+}

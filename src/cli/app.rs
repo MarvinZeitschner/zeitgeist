@@ -24,6 +24,7 @@ pub enum TaskCommands {
     End { comment: Option<String> },
     Suspend,
     Resume,
+    Move { task: String, space: String },
 }
 
 #[derive(Subcommand, Debug)]
