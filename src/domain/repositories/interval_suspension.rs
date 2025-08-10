@@ -16,7 +16,7 @@ pub trait IntervalSuspensionRepository: Send + Sync + Debug {
     async fn update(
         &self,
         interval: &IntervalSuspension,
-    ) -> Result<IntervalSuspension, DomainError>;
+    ) -> Result<Option<IntervalSuspension>, DomainError>;
 
     async fn find_running_suspension(&self) -> Result<Option<IntervalSuspension>, DomainError>;
 }

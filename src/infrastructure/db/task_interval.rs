@@ -88,13 +88,16 @@ impl TaskIntervalRepository for SeaOrmTaskIntervalRepository {
     }
 
     #[instrument(level = "debug", skip(self), err)]
-    async fn update(&self, interval: &TaskInterval) -> Result<TaskInterval, DomainError> {
+    async fn update(&self, interval: &TaskInterval) -> Result<Option<TaskInterval>, DomainError> {
         let id = interval.id;
-        let existing_model = IntervalE::find_by_id(id)
+        let existing_model = match IntervalE::find_by_id(id)
             .one(&*self.db)
             .await
             .map_err(|e| DomainError::RepositoryError(e.into()))?
-            .ok_or(DomainError::TaskIntervalNotFound(id))?;
+        {
+            Some(model) => model,
+            None => return Ok(None),
+        };
 
         let mut active_model: IntervalAM = existing_model.into();
         active_model.task_id = Set(interval.task_id);
@@ -107,7 +110,7 @@ impl TaskIntervalRepository for SeaOrmTaskIntervalRepository {
             .await
             .map_err(|e| DomainError::RepositoryError(e.into()))?;
 
-        Ok(Self::to_domain_model(res))
+        Ok(Some(Self::to_domain_model(res)))
     }
 
     #[instrument(level = "debug", skip(self), err)]

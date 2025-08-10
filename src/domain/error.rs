@@ -3,9 +3,6 @@ use thiserror::Error;
 #[derive(Error, Debug)]
 pub enum DomainError {
     // --- Task-related errors ---
-    #[error("Task with id '{0}' not found.")]
-    TaskNotFound(i32),
-
     #[error("Task with name '{0}' already exists.")]
     TaskAlreadyExists(String),
 
@@ -32,7 +29,7 @@ pub enum DomainError {
     #[error("Task is not suspended")]
     TaskNotSuspended(),
 
-    // --- Suspension-related errors ---
+    // --- Space-related errors ---
     #[error("Space with '{0}' not found.")]
     SpaceNotFound(String),
 

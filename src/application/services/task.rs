@@ -135,7 +135,8 @@ impl TaskTrackingService {
             running_suspension.stop()?;
             self.interval_suspension_repo
                 .update(&running_suspension)
-                .await?;
+                .await?
+                .ok_or(DomainError::SuspensionNotFound())?;
         }
 
         let mut running_interval = self
@@ -147,7 +148,11 @@ impl TaskTrackingService {
         running_interval.stop(Utc::now())?;
         running_interval.set_comment(input.comment);
 
-        let updated_interval = self.task_interval_repo.update(&running_interval).await?;
+        let updated_interval = self
+            .task_interval_repo
+            .update(&running_interval)
+            .await?
+            .ok_or(DomainError::TaskIntervalNotFound(running_interval.id))?;
 
         let task_interval_net_duration = self
             .task_interval_repo
@@ -159,9 +164,12 @@ impl TaskTrackingService {
             .task_repo
             .find_by_id(task_interval_net_duration.task_id)
             .await?
-            .ok_or(DomainError::TaskNotFound(
-                task_interval_net_duration.task_id,
-            ))?;
+            .ok_or_else(|| {
+                DomainError::Other(format!(
+                    "Task with id '{}' not found, but is associated with a task interval. This indicates a data inconsistency.",
+                    task_interval_net_duration.task_id
+                ))
+            })?;
 
         Ok((task, task_interval_net_duration))
     }
@@ -210,7 +218,8 @@ impl TaskTrackingService {
         let suspension = self
             .interval_suspension_repo
             .update(&running_suspension)
-            .await?;
+            .await?
+            .ok_or(DomainError::SuspensionNotFound())?;
 
         Ok(suspension)
     }
@@ -221,16 +230,19 @@ impl TaskTrackingService {
             .task_repo
             .find_by_name(&input.task_name)
             .await?
-            .ok_or(DomainError::TaskNotFound(12345))?;
+            .ok_or_else(|| DomainError::TaskNameDoesntExists(input.task_name.clone()))?;
 
         let space = self
             .space_repo
             .find_by_name(&input.space_name)
             .await?
-            .ok_or(DomainError::SpaceNotFound(input.space_name))?;
+            .ok_or_else(|| DomainError::SpaceNotFound(input.space_name.clone()))?;
 
         task.move_to_space(space.id);
 
-        self.task_repo.update(task).await
+        self.task_repo
+            .update(task)
+            .await?
+            .ok_or_else(|| DomainError::TaskNameDoesntExists(input.task_name))
     }
 }

@@ -59,12 +59,15 @@ impl IntervalSuspensionRepository for SeaOrmIntervalSuspensionRepository {
     async fn update(
         &self,
         interval: &IntervalSuspension,
-    ) -> Result<IntervalSuspension, DomainError> {
-        let suspension_m = IntervalSuspensionE::find_by_id(interval.id)
+    ) -> Result<Option<IntervalSuspension>, DomainError> {
+        let suspension_m = match IntervalSuspensionE::find_by_id(interval.id)
             .one(&*self.db)
             .await
             .map_err(|e| DomainError::RepositoryError(e.into()))?
-            .ok_or(DomainError::SuspensionNotFound())?;
+        {
+            Some(model) => model,
+            None => return Ok(None),
+        };
 
         let mut suspension_am: IntervalSuspensionAM = suspension_m.into();
 
@@ -75,7 +78,7 @@ impl IntervalSuspensionRepository for SeaOrmIntervalSuspensionRepository {
             .await
             .map_err(|e| DomainError::RepositoryError(e.into()))?;
 
-        Ok(Self::to_domain_model(suspension))
+        Ok(Some(Self::to_domain_model(suspension)))
     }
 
     #[instrument(level = "debug", skip(self), err)]

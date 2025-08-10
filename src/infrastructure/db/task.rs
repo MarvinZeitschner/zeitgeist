@@ -81,12 +81,15 @@ impl TaskRepository for SeaOrmTaskRepository {
     }
 
     #[instrument(level = "debug", skip(self), err)]
-    async fn update(&self, task: Task) -> Result<Task, DomainError> {
-        let existing_model = TaskE::find_by_id(task.id)
+    async fn update(&self, task: Task) -> Result<Option<Task>, DomainError> {
+        let existing_model = match TaskE::find_by_id(task.id)
             .one(&*self.db)
             .await
             .map_err(|e| DomainError::RepositoryError(e.into()))?
-            .ok_or(DomainError::TaskNotFound(task.id))?;
+        {
+            Some(model) => model,
+            None => return Ok(None),
+        };
 
         let mut active_model = existing_model.into_active_model();
         active_model.space_id = Set(task.space_id);
@@ -96,6 +99,6 @@ impl TaskRepository for SeaOrmTaskRepository {
             .await
             .map_err(|e| DomainError::RepositoryError(e.into()))?;
 
-        Ok(Self::to_domain_model(res))
+        Ok(Some(Self::to_domain_model(res)))
     }
 }

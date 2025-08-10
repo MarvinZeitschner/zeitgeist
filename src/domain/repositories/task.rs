@@ -14,5 +14,5 @@ pub trait TaskRepository: Send + Sync + Debug {
     async fn find_all(&self) -> Result<Vec<Task>, DomainError>;
 
     async fn create(&self, task: NewTask) -> Result<Task, DomainError>;
-    async fn update(&self, task: Task) -> Result<Task, DomainError>;
+    async fn update(&self, task: Task) -> Result<Option<Task>, DomainError>;
 }
