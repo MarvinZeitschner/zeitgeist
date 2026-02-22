@@ -1,6 +1,7 @@
 use std::{env, path::PathBuf};
 
 use directories::ProjectDirs;
+use migration::{Migrator, MigratorTrait};
 use sea_orm::{ConnectOptions, Database, DatabaseConnection};
 
 use crate::error::AppError;
@@ -16,7 +17,11 @@ pub async fn connect_db() -> Result<DatabaseConnection, AppError> {
 
     let mut opt = ConnectOptions::new(url);
     opt.max_connections(5);
-    Ok(Database::connect(opt).await?)
+
+    let db = Database::connect(opt).await?;
+    Migrator::up(&db, None).await?;
+
+    Ok(db)
 }
 
 pub fn get_default_db_path() -> PathBuf {
